@@ -146,27 +146,17 @@ export type Acceptance = {
   employerDone: boolean; workerDone: boolean; status: "active" | "done" | "cancelled"; at: number;
   /** Worker's location at the moment of accepting (shown to the employer). */
   workerLocation?: GeoPoint;
-  /** 1% site fee taken from the worker's balance when the contact was opened. */
-  fee?: number;
-  cancelledBy?: "employer" | "worker"; cancelledAt?: number; feeRefunded?: boolean;
+  cancelledBy?: "employer" | "worker"; cancelledAt?: number;
 };
 
 /** Either side may cancel an accepted job only during the first 10 minutes. */
 export const CANCEL_WINDOW_MS = 10 * 60_000;
-export const cancelMsLeft = (a: Acceptance, now = Date.now()) =>
+export const cancelMsLeft = (a: Pick<Acceptance, "status" | "employerDone" | "workerDone" | "at">, now = Date.now()) =>
   a.status === "active" && !a.employerDone && !a.workerDone ? Math.max(0, a.at + CANCEL_WINDOW_MS - now) : 0;
 export const formatCountdown = (ms: number) => {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
-/**
- * Cancels an acceptance. The fee goes back to the worker only when the EMPLOYER cancels:
- * a worker who cancels has already received the employer's phone number.
- */
-export function cancelAcceptance(a: Acceptance, by: "employer" | "worker", now = Date.now()): Acceptance | null {
-  if (cancelMsLeft(a, now) <= 0) return null;
-  return { ...a, status: "cancelled", cancelledBy: by, cancelledAt: now, feeRefunded: by === "employer" && !!a.fee };
-}
 
 const live = (a: Acceptance) => a.status !== "cancelled";
 export const takenCount = (job: Job, acc: Acceptance[]) => job.taken + acc.filter((a) => a.jobId === job.id && live(a)).length;
@@ -200,8 +190,6 @@ export const txStore = {
 };
 /** Worker with negative balance cannot accept new jobs. */
 export const isBalanceBlocked = (p: { balance: number }) => p.balance < 0;
-/** The 1% fee is charged when accepting, so the balance must cover it. */
-export const feeShortfall = (p: { balance: number }, job: Job) => Math.max(0, commissionFor(job.pay) - p.balance);
 /** Referral code is valid if it looks like a user ID and is not your own. */
 export const referralError = (code: string, ownId: string, used: boolean): string | null => {
   if (used) return "Referal kod allaqachon ishlatilgan.";

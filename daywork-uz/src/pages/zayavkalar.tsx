@@ -8,56 +8,48 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
-import { REGIONS, SEED_JOBS, isBalanceBlocked, acceptError, commissionFor, employerIdFor, feeShortfall, formatSum, store, takenCount, txStore, type Job } from "@/lib/mardikor";
+import { REGIONS, employerIdFor, formatSum, store, type Job } from "@/lib/mardikor";
+import { market } from "@/lib/market";
 import { statsFor } from "@/lib/reviews";
 import { RatingLabel } from "@/components/mardikor/Stars";
 import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 
 
 export default function Feed() {
   useHead("Zayavkalar lentasi — Daywork.uz", "Tumaningizdagi faol kunlik ish zayavkalari: to‘lov, sana va bo‘sh o‘rinlar.");
-  const [jobs, setJobs] = useState<Job[]>(SEED_JOBS);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [district, setDistrict] = useState("all");
   const [sort, setSort] = useState<"new" | "pay">("new");
   const [region, setRegion] = useState<string | null>(null);
   const [open, setOpen] = useState<Job | null>(null);
   const nav = useNavigate();
   useEffect(() => {
-    const acc = store.acceptances();
-    setJobs(store.jobs().map((j) => ({ ...j, taken: takenCount(j, acc) })));
     const p = store.profile();
     if (p) { setDistrict(p.district); setRegion(p.region); }
+    // Jobs come from the server, so everyone sees the same list.
+    market.feed(p?.region).then(setJobs).catch((e) => toast.error((e as Error).message)).finally(() => setLoading(false));
   }, []);
 
   const districts = useMemo(() => (region && REGIONS[region]) ? REGIONS[region] : [...new Set(jobs.map((j) => j.district))].sort((a, b) => a.localeCompare(b)), [jobs, region]);
   const list = useMemo(() => jobs
     .filter((j) => j.taken < j.slots && (!region || j.region === region) && (district === "all" || j.district === district))
-    .sort((a, b) => (sort === "pay" ? b.pay - a.pay : b.createdAt - a.createdAt)), [jobs, district, sort]);
+    .sort((a, b) => (sort === "pay" ? b.pay - a.pay : b.createdAt - a.createdAt)), [jobs, district, sort, region]);
 
-  const accept = () => {
+  const accept = async () => {
     const p = store.profile();
     if (!p || !open) { toast.error("Qabul qilish uchun avval ro‘yxatdan o‘ting."); return; }
-    const acc = store.acceptances();
-    const base = store.jobs().find((j) => j.id === open.id)!;
-    if (isBalanceBlocked(p)) { toast.error("Balansingiz manfiy. Avval balansni to‘ldiring."); return; }
-    const err = acceptError(base, acc, p.id);
-    if (err) { toast.error(err); return; }
-    // 1% site fee is taken right when the employer's contact opens (not after the job),
-    // so it can't be skipped by arranging the work outside the site.
-    const fee = commissionFor(base.pay);
-    const short = feeShortfall(p, base);
-    if (short > 0) {
-      toast.error(`Qabul qilish uchun balansda kamida ${formatSum(fee)} bo‘lishi kerak (1% xizmat haqi). Yetmayapti: ${formatSum(short)}.`, {
-        action: { label: "To‘ldirish", onClick: () => nav("/balans") },
-      });
-      return;
-    }
-    store.saveProfile({ ...p, balance: p.balance - fee });
-    txStore.add({ kind: "commission", amount: -fee, note: `1% xizmat haqi: ${base.title}` });
-    store.saveAcceptances([...acc, { id: crypto.randomUUID(), jobId: open.id, workerId: p.id, workerName: p.name, workerPhone: p.phone, employerDone: false, workerDone: false, status: "active", at: Date.now(), fee, workerLocation: p.location }]);
-    toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(fee)} (1%) yechildi, ish beruvchi kontakti va manzili ochildi.`);
-    setOpen(null);
-    nav("/mening");
+    setBusy(true);
+    try {
+      await market.accept(open.id, p.location);
+      toast.success("O‘rin sizga biriktirildi. Ish beruvchi telefoni va xaritadagi manzili ochildi.");
+      setOpen(null);
+      nav("/mening");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally { setBusy(false); }
   };
 
   return (
@@ -89,7 +81,8 @@ export default function Feed() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((j) => <JobCard key={j.id} job={j} onOpen={() => setOpen(j)} />)}
         </div>
-        {list.length === 0 && <p className="mt-12 text-center text-muted-foreground">Bu tumanda hozircha zayavka yo‘q.</p>}
+        {loading && <p className="mt-12 flex justify-center text-muted-foreground"><Loader2 className="animate-spin" /></p>}
+        {!loading && list.length === 0 && <p className="mt-12 text-center text-muted-foreground">Bu hududda hozircha zayavka yo‘q.</p>}
       </main>
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         {open && (
@@ -107,13 +100,11 @@ export default function Feed() {
               <div>To‘lov (1 ishchi): <b>{formatSum(open.pay)}</b></div>
               <div>Sana: <b>{open.date}</b></div>
               <div>O‘rinlar: <b>{open.taken} / {open.slots} band</b></div>
-              <div>Xizmat haqi (1%): <b>{formatSum(commissionFor(open.pay))}</b></div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Qabul qilganingizda 1% xizmat haqi balansingizdan darhol yechiladi, ish beruvchining telefoni va xaritadagi manzili ochiladi.
-              Fikringizdan qaytsangiz, 10 daqiqa ichida bekor qilishingiz mumkin (bunda xizmat haqi qaytarilmaydi).
+              Qabul qilganingizda ish beruvchining telefoni va ish joyi xaritada ochiladi. Fikringizdan qaytsangiz, 10 daqiqa ichida bekor qilishingiz mumkin.
             </p>
-            <Button size="lg" onClick={accept}>Qabul qilish</Button>
+            <Button size="lg" onClick={accept} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Qabul qilish</Button>
           </DialogContent>
         )}
       </Dialog>
