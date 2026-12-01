@@ -43,23 +43,56 @@ export const JOB_TYPES = [
   "Ombor ishchisi", "Oshxona yordamchisi", "Boshqa",
 ];
 
+// ---- Map / location ----
+export type GeoPoint = { lat: number; lng: number };
+/** Approximate centre of each region, used as the map's starting view. */
+export const REGION_CENTERS: Record<string, GeoPoint> = {
+  "Qoraqalpog‘iston Respublikasi": { lat: 42.4600, lng: 59.6100 },
+  "Andijon viloyati": { lat: 40.7821, lng: 72.3442 },
+  "Buxoro viloyati": { lat: 39.7747, lng: 64.4286 },
+  "Farg‘ona viloyati": { lat: 40.3864, lng: 71.7864 },
+  "Jizzax viloyati": { lat: 40.1158, lng: 67.8422 },
+  "Xorazm viloyati": { lat: 41.5500, lng: 60.6333 },
+  "Namangan viloyati": { lat: 40.9983, lng: 71.6726 },
+  "Navoiy viloyati": { lat: 40.0844, lng: 65.3792 },
+  "Qashqadaryo viloyati": { lat: 38.8606, lng: 65.7891 },
+  "Samarqand viloyati": { lat: 39.6542, lng: 66.9597 },
+  "Sirdaryo viloyati": { lat: 40.4897, lng: 68.7842 },
+  "Surxondaryo viloyati": { lat: 37.2242, lng: 67.2783 },
+  "Toshkent viloyati": { lat: 41.0400, lng: 69.3600 },
+  "Toshkent shahri": { lat: 41.3111, lng: 69.2797 },
+};
+export const UZ_CENTER: GeoPoint = { lat: 41.3111, lng: 69.2797 };
+export const centerFor = (region?: string) => (region && REGION_CENTERS[region]) || UZ_CENTER;
+export const isGeoPoint = (v: unknown): v is GeoPoint =>
+  !!v && typeof (v as GeoPoint).lat === "number" && typeof (v as GeoPoint).lng === "number";
+/** Links that open the point (or a route to it) in the phone's map apps. */
+export const yandexMapsUrl = (to: GeoPoint, from?: GeoPoint) =>
+  from ? `https://yandex.uz/maps/?rtext=${from.lat},${from.lng}~${to.lat},${to.lng}&rtt=auto`
+       : `https://yandex.uz/maps/?pt=${to.lng},${to.lat}&z=16&l=map`;
+export const googleMapsUrl = (to: GeoPoint, from?: GeoPoint) =>
+  from ? `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}`
+       : `https://www.google.com/maps/search/?api=1&query=${to.lat},${to.lng}`;
+
 export type Job = {
   id: string; type: string; title: string; description: string; pay: number;
   date: string; region: string; district: string; slots: number; taken: number;
   employer: string; createdAt: number; employerId?: string; employerPhone?: string;
+  /** Where the work happens (set by the employer). */
+  location?: GeoPoint;
 };
 
 const h = 3600_000;
 export const SEED_JOBS: Job[] = [
-  { id: "z1", type: "Yuk tashuvchi", title: "Mebel ko‘chirishga 3 kishi", description: "3-qavatdan mebelni yuk mashinasiga ortish. Lift yo‘q.", pay: 150000, date: "2026-11-19", region: "Toshkent shahri", district: "Chilonzor", slots: 3, taken: 1, employer: "Dilshod A.", createdAt: Date.now() - 1 * h },
-  { id: "z2", type: "Bo‘yoqchi", title: "2 xonali kvartira devorlarini bo‘yash", description: "Bo‘yoq va asbob bizdan. Taxminan 1 kunlik ish.", pay: 400000, date: "2026-11-20", region: "Toshkent shahri", district: "Yunusobod", slots: 1, taken: 0, employer: "Malika R.", createdAt: Date.now() - 3 * h },
-  { id: "z3", type: "Tozalash", title: "Ta’mirdan keyin uy tozalash", description: "Qurilish changini tozalash, oynalarni yuvish.", pay: 200000, date: "2026-11-19", region: "Toshkent shahri", district: "Chilonzor", slots: 2, taken: 0, employer: "Sardor K.", createdAt: Date.now() - 5 * h },
-  { id: "z4", type: "Santexnik", title: "Hammomda quvur almashtirish", description: "Eski metall quvurlarni plastikka almashtirish.", pay: 350000, date: "2026-11-21", region: "Toshkent shahri", district: "Mirzo Ulug‘bek", slots: 1, taken: 0, employer: "Aziza T.", createdAt: Date.now() - 8 * h },
-  { id: "z5", type: "Bog‘bon", title: "Hovlidagi daraxtlarni butash", description: "12 ta meva daraxti, qaychi bor.", pay: 180000, date: "2026-11-22", region: "Toshkent viloyati", district: "Qibray", slots: 2, taken: 1, employer: "Bahodir U.", createdAt: Date.now() - 20 * h },
-  { id: "z6", type: "Qurilish ishchisi", title: "Beton quyishga yordamchi", description: "Ertalab 8:00 dan. Tushlik beriladi.", pay: 220000, date: "2026-11-20", region: "Toshkent shahri", district: "Sergeli", slots: 4, taken: 2, employer: "Jasur M.", createdAt: Date.now() - 26 * h },
+  { id: "z1", type: "Yuk tashuvchi", title: "Mebel ko‘chirishga 3 kishi", description: "3-qavatdan mebelni yuk mashinasiga ortish. Lift yo‘q.", pay: 150000, date: "2026-11-19", region: "Toshkent shahri", district: "Chilonzor", slots: 3, taken: 1, employer: "Dilshod A.", createdAt: Date.now() - 1 * h, location: { lat: 41.2856, lng: 69.2034 } },
+  { id: "z2", type: "Bo‘yoqchi", title: "2 xonali kvartira devorlarini bo‘yash", description: "Bo‘yoq va asbob bizdan. Taxminan 1 kunlik ish.", pay: 400000, date: "2026-11-20", region: "Toshkent shahri", district: "Yunusobod", slots: 1, taken: 0, employer: "Malika R.", createdAt: Date.now() - 3 * h, location: { lat: 41.365, lng: 69.287 } },
+  { id: "z3", type: "Tozalash", title: "Ta’mirdan keyin uy tozalash", description: "Qurilish changini tozalash, oynalarni yuvish.", pay: 200000, date: "2026-11-19", region: "Toshkent shahri", district: "Chilonzor", slots: 2, taken: 0, employer: "Sardor K.", createdAt: Date.now() - 5 * h, location: { lat: 41.275, lng: 69.195 } },
+  { id: "z4", type: "Santexnik", title: "Hammomda quvur almashtirish", description: "Eski metall quvurlarni plastikka almashtirish.", pay: 350000, date: "2026-11-21", region: "Toshkent shahri", district: "Mirzo Ulug‘bek", slots: 1, taken: 0, employer: "Aziza T.", createdAt: Date.now() - 8 * h, location: { lat: 41.338, lng: 69.334 } },
+  { id: "z5", type: "Bog‘bon", title: "Hovlidagi daraxtlarni butash", description: "12 ta meva daraxti, qaychi bor.", pay: 180000, date: "2026-11-22", region: "Toshkent viloyati", district: "Qibray", slots: 2, taken: 1, employer: "Bahodir U.", createdAt: Date.now() - 20 * h, location: { lat: 41.43, lng: 69.44 } },
+  { id: "z6", type: "Qurilish ishchisi", title: "Beton quyishga yordamchi", description: "Ertalab 8:00 dan. Tushlik beriladi.", pay: 220000, date: "2026-11-20", region: "Toshkent shahri", district: "Sergeli", slots: 4, taken: 2, employer: "Jasur M.", createdAt: Date.now() - 26 * h, location: { lat: 41.226, lng: 69.219 } },
 ];
 
-export type Profile = { phone: string; email?: string; name: string; region: string; district: string; id: string; balance: number; completed: number };
+export type Profile = { phone: string; email?: string; name: string; region: string; district: string; id: string; balance: number; completed: number; location?: GeoPoint };
 export const read = <T,>(k: string, fb: T): T => {
   if (typeof window === "undefined") return fb;
   try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : fb; } catch { return fb; }
@@ -98,7 +131,7 @@ export const store = {
     return u && !u.blocked ? u : null;
   },
   /** Merges profile fields (balance, name, …) into the stored user. */
-  saveProfile: (p: Profile) => users.update(p.id, { name: p.name, region: p.region, district: p.district, balance: p.balance, completed: p.completed }),
+  saveProfile: (p: Profile) => users.update(p.id, { name: p.name, region: p.region, district: p.district, balance: p.balance, completed: p.completed, location: p.location }),
   logout: () => session.clear(),
   jobs: () => [...read<Job[]>("mk_jobs", []), ...SEED_JOBS],
   addJob: (j: Job) => write("mk_jobs", [j, ...read<Job[]>("mk_jobs", [])]),
@@ -110,15 +143,38 @@ export const store = {
 // ---- Step 2: accept → contact → two-sided completion ----
 export type Acceptance = {
   id: string; jobId: string; workerId: string; workerName: string; workerPhone: string;
-  employerDone: boolean; workerDone: boolean; status: "active" | "done"; at: number;
+  employerDone: boolean; workerDone: boolean; status: "active" | "done" | "cancelled"; at: number;
+  /** Worker's location at the moment of accepting (shown to the employer). */
+  workerLocation?: GeoPoint;
+  /** 1% site fee taken from the worker's balance when the contact was opened. */
+  fee?: number;
+  cancelledBy?: "employer" | "worker"; cancelledAt?: number; feeRefunded?: boolean;
 };
 
-export const takenCount = (job: Job, acc: Acceptance[]) => job.taken + acc.filter((a) => a.jobId === job.id).length;
+/** Either side may cancel an accepted job only during the first 10 minutes. */
+export const CANCEL_WINDOW_MS = 10 * 60_000;
+export const cancelMsLeft = (a: Acceptance, now = Date.now()) =>
+  a.status === "active" && !a.employerDone && !a.workerDone ? Math.max(0, a.at + CANCEL_WINDOW_MS - now) : 0;
+export const formatCountdown = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+/**
+ * Cancels an acceptance. The fee goes back to the worker only when the EMPLOYER cancels:
+ * a worker who cancels has already received the employer's phone number.
+ */
+export function cancelAcceptance(a: Acceptance, by: "employer" | "worker", now = Date.now()): Acceptance | null {
+  if (cancelMsLeft(a, now) <= 0) return null;
+  return { ...a, status: "cancelled", cancelledBy: by, cancelledAt: now, feeRefunded: by === "employer" && !!a.fee };
+}
+
+const live = (a: Acceptance) => a.status !== "cancelled";
+export const takenCount = (job: Job, acc: Acceptance[]) => job.taken + acc.filter((a) => a.jobId === job.id && live(a)).length;
 
 /** Returns an error message, or null if the worker may accept this job. */
 export function acceptError(job: Job, acc: Acceptance[], workerId: string): string | null {
   if (job.employerId === workerId) return "O‘z zayavkangizni qabul qila olmaysiz.";
-  if (acc.some((a) => a.jobId === job.id && a.workerId === workerId)) return "Siz bu zayavkani allaqachon qabul qilgansiz.";
+  if (acc.some((a) => a.jobId === job.id && a.workerId === workerId && live(a))) return "Siz bu zayavkani allaqachon qabul qilgansiz.";
   if (takenCount(job, acc) >= job.slots) return "Barcha o‘rinlar band.";
   return null;
 }
@@ -135,7 +191,7 @@ export const generateUserId = () => "MK" + Math.floor(100000 + Math.random() * 9
 
 // ---- Step 3: balance, transactions, referral ----
 export const TOPUP_AMOUNTS = [10000, 20000, 50000, 100000];
-export type Tx = { id: string; kind: "topup" | "commission" | "referral"; amount: number; note: string; at: number };
+export type Tx = { id: string; kind: "topup" | "commission" | "referral" | "refund"; amount: number; note: string; at: number };
 export const txStore = {
   list: () => read<Tx[]>("mk_tx", []),
   add: (t: Omit<Tx, "id" | "at">) => write("mk_tx", [{ ...t, id: crypto.randomUUID(), at: Date.now() }, ...read<Tx[]>("mk_tx", [])]),
@@ -144,6 +200,8 @@ export const txStore = {
 };
 /** Worker with negative balance cannot accept new jobs. */
 export const isBalanceBlocked = (p: { balance: number }) => p.balance < 0;
+/** The 1% fee is charged when accepting, so the balance must cover it. */
+export const feeShortfall = (p: { balance: number }, job: Job) => Math.max(0, commissionFor(job.pay) - p.balance);
 /** Referral code is valid if it looks like a user ID and is not your own. */
 export const referralError = (code: string, ownId: string, used: boolean): string | null => {
   if (used) return "Referal kod allaqachon ishlatilgan.";

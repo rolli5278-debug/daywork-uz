@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { REGIONS, store, users, type User } from "@/lib/mardikor";
+import { REGIONS, store, users, type GeoPoint, type User } from "@/lib/mardikor";
+import { LocationPicker } from "@/components/mardikor/Map";
 import { changePassword, passwordIssues } from "@/lib/auth";
 import { statsFor } from "@/lib/reviews";
 
@@ -26,6 +27,7 @@ export default function Profil() {
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState<GeoPoint | undefined>();
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [next2, setNext2] = useState("");
@@ -34,17 +36,17 @@ export default function Profil() {
   useEffect(() => {
     const x = store.profile();
     if (!x) { nav("/kirish"); return; }
-    setP(x); setName(x.name); setRegion(x.region); setDistrict(x.district);
+    setP(x); setName(x.name); setRegion(x.region); setDistrict(x.district); setLocation(x.location);
   }, [nav]);
   useEffect(() => {
     if (p && loc.hash === "#faq") setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 50);
   }, [p, loc.hash]);
   if (!p) return null;
 
-  const infoChanged = name.trim() !== p.name || region !== p.region || district !== p.district;
+  const infoChanged = name.trim() !== p.name || region !== p.region || district !== p.district || JSON.stringify(location) !== JSON.stringify(p.location);
   const saveInfo = () => {
     if (name.trim().length < 3 || !district) { toast.error("Ism va tumanni to‘ldiring."); return; }
-    users.update(p.id, { name: name.trim(), region, district });
+    users.update(p.id, { name: name.trim(), region, district, location });
     setP(store.profile()); toast.success("Ma’lumotlar saqlandi");
   };
 
@@ -101,6 +103,9 @@ export default function Profil() {
                 <SelectTrigger><SelectValue placeholder="Tanlang" /></SelectTrigger>
                 <SelectContent>{(REGIONS[region] ?? []).map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2"><Label>Joylashuvim</Label>
+              <LocationPicker value={location} onChange={setLocation} region={region} hint="Joylashuvingiz belgilanmagan. Ish qabul qilganingizda ish beruvchi shu joyni ko‘radi." />
             </div>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Telefon raqam login sifatida ishlatiladi va o‘zgartirilmaydi.</p>

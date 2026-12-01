@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { JOB_TYPES, MAX_ACTIVE_JOBS, store, type Profile } from "@/lib/mardikor";
+import { JOB_TYPES, MAX_ACTIVE_JOBS, store, type GeoPoint, type Profile } from "@/lib/mardikor";
+import { LocationPicker } from "@/components/mardikor/Map";
 
 
 export default function NewJob() {
@@ -16,15 +17,16 @@ export default function NewJob() {
   const nav = useNavigate();
   const [p, setP] = useState<Profile | null>(null);
   const [f, setF] = useState({ type: "", title: "", description: "", pay: "", date: "", slots: "1" });
-  useEffect(() => { const x = store.profile(); if (!x) nav("/kirish"); else setP(x); }, [nav]);
+  const [where, setWhere] = useState<GeoPoint | undefined>();
+  useEffect(() => { const x = store.profile(); if (!x) nav("/kirish"); else { setP(x); setWhere(x.location); } }, [nav]);
   if (!p) return null;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const valid = f.type && f.title.trim() && Number(f.pay) > 0 && f.date && Number(f.slots) >= 1;
+  const valid = f.type && f.title.trim() && Number(f.pay) > 0 && f.date && Number(f.slots) >= 1 && !!where;
 
   const submit = () => {
     if (store.myActiveCount() >= MAX_ACTIVE_JOBS) { toast.error(`Bir vaqtda ${MAX_ACTIVE_JOBS} tadan ortiq faol zayavka bo‘lmaydi.`); return; }
     store.addJob({ id: crypto.randomUUID(), type: f.type, title: f.title, description: f.description, pay: Number(f.pay), date: f.date,
-      region: p.region, district: p.district, slots: Number(f.slots), taken: 0, employer: p.name, employerId: p.id, employerPhone: p.phone, createdAt: Date.now() });
+      region: p.region, district: p.district, slots: Number(f.slots), taken: 0, employer: p.name, employerId: p.id, employerPhone: p.phone, createdAt: Date.now(), location: where });
     toast.success("Zayavka e’lon qilindi");
     nav("/mening");
   };
@@ -49,6 +51,9 @@ export default function NewJob() {
             <div className="space-y-1.5"><Label>Nechta ishchi kerak?</Label><Input type="number" min={1} value={f.slots} onChange={set("slots")} /></div>
           </div>
           <div className="space-y-1.5"><Label>Ish sanasi</Label><Input type="date" value={f.date} onChange={set("date")} /></div>
+          <div className="space-y-1.5"><Label>Ish joyi</Label>
+            <LocationPicker value={where} onChange={setWhere} region={p.region} hint="Ish qayerda bo‘lishini belgilang. Aniq joy faqat ishchi qabul qilgandan keyin ko‘rinadi." />
+          </div>
           <Button className="w-full" size="lg" disabled={!valid} onClick={submit}>E’lon qilish</Button>
         </div>
       </main>

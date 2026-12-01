@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
-import { REGIONS, SEED_JOBS, isBalanceBlocked, acceptError, commissionFor, employerIdFor, formatSum, store, takenCount, type Job } from "@/lib/mardikor";
+import { REGIONS, SEED_JOBS, isBalanceBlocked, acceptError, commissionFor, employerIdFor, feeShortfall, formatSum, store, takenCount, txStore, type Job } from "@/lib/mardikor";
 import { statsFor } from "@/lib/reviews";
 import { RatingLabel } from "@/components/mardikor/Stars";
 import { Link } from "react-router-dom";
@@ -42,8 +42,20 @@ export default function Feed() {
     if (isBalanceBlocked(p)) { toast.error("Balansingiz manfiy. Avval balansni to‘ldiring."); return; }
     const err = acceptError(base, acc, p.id);
     if (err) { toast.error(err); return; }
-    store.saveAcceptances([...acc, { id: crypto.randomUUID(), jobId: open.id, workerId: p.id, workerName: p.name, workerPhone: p.phone, employerDone: false, workerDone: false, status: "active", at: Date.now() }]);
-    toast.success("O‘rin sizga biriktirildi. Ish beruvchi kontakti ochildi.");
+    // 1% site fee is taken right when the employer's contact opens (not after the job),
+    // so it can't be skipped by arranging the work outside the site.
+    const fee = commissionFor(base.pay);
+    const short = feeShortfall(p, base);
+    if (short > 0) {
+      toast.error(`Qabul qilish uchun balansda kamida ${formatSum(fee)} bo‘lishi kerak (1% xizmat haqi). Yetmayapti: ${formatSum(short)}.`, {
+        action: { label: "To‘ldirish", onClick: () => nav("/balans") },
+      });
+      return;
+    }
+    store.saveProfile({ ...p, balance: p.balance - fee });
+    txStore.add({ kind: "commission", amount: -fee, note: `1% xizmat haqi: ${base.title}` });
+    store.saveAcceptances([...acc, { id: crypto.randomUUID(), jobId: open.id, workerId: p.id, workerName: p.name, workerPhone: p.phone, employerDone: false, workerDone: false, status: "active", at: Date.now(), fee, workerLocation: p.location }]);
+    toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(fee)} (1%) yechildi, ish beruvchi kontakti va manzili ochildi.`);
     setOpen(null);
     nav("/mening");
   };
@@ -95,9 +107,12 @@ export default function Feed() {
               <div>To‘lov (1 ishchi): <b>{formatSum(open.pay)}</b></div>
               <div>Sana: <b>{open.date}</b></div>
               <div>O‘rinlar: <b>{open.taken} / {open.slots} band</b></div>
-              <div>Komissiya (1%): <b>{formatSum(commissionFor(open.pay))}</b></div>
+              <div>Xizmat haqi (1%): <b>{formatSum(commissionFor(open.pay))}</b></div>
             </div>
-            <p className="text-xs text-muted-foreground">Telefon raqam va to‘liq manzil qabul qilgandan keyin ochiladi. Qabul qilish yakuniy.</p>
+            <p className="text-xs text-muted-foreground">
+              Qabul qilganingizda 1% xizmat haqi balansingizdan darhol yechiladi, ish beruvchining telefoni va xaritadagi manzili ochiladi.
+              Fikringizdan qaytsangiz, 10 daqiqa ichida bekor qilishingiz mumkin (bunda xizmat haqi qaytarilmaydi).
+            </p>
             <Button size="lg" onClick={accept}>Qabul qilish</Button>
           </DialogContent>
         )}

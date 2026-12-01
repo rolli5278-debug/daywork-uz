@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { REGIONS, isAllowedAge, isValidUzPhone } from "@/lib/mardikor";
+import { REGIONS, isAllowedAge, isValidUzPhone, users, type GeoPoint } from "@/lib/mardikor";
+import { LocationPicker } from "@/components/mardikor/Map";
 import {
   emailTaken,
   isValidEmail,
@@ -79,6 +80,7 @@ export default function Kirish() {
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState<GeoPoint | undefined>();
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -211,6 +213,7 @@ export default function Kirish() {
       toast.error(r.error);
       return;
     }
+    if (location) users.update(r.user.id, { location });
     toast.success(`Xush kelibsiz! Sizning ID: ${r.user.id}`);
     nav("/rol");
   };
@@ -291,6 +294,7 @@ export default function Kirish() {
       toast.error(r.error);
       return;
     }
+    if (location) users.update(r.user.id, { location });
     toast.success(`Xush kelibsiz! Sizning ID: ${r.user.id}`);
     nav("/rol");
   };
@@ -493,11 +497,15 @@ export default function Kirish() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="space-y-1.5">
+                    <Label>Joylashuvingiz</Label>
+                    <LocationPicker value={location} onChange={setLocation} region={region} hint="Ish beruvchi va ishchi bir-birining joylashuvini xaritada ko‘radi." />
+                  </div>
                   <Button
                     type="button"
                     className="w-full"
                     size="lg"
-                    disabled={name.trim().length < 3 || !district || busy}
+                    disabled={name.trim().length < 3 || !district || !location || busy}
                     onClick={finishEmailRegister}
                   >
                     {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Ro‘yxatdan o‘tishni yakunlash
@@ -671,7 +679,11 @@ export default function Kirish() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button className="w-full" size="lg" disabled={name.trim().length < 3 || !district} onClick={() => setStep("password")}>
+                  <div className="space-y-1.5">
+                    <Label>Joylashuvingiz</Label>
+                    <LocationPicker value={location} onChange={setLocation} region={region} hint="Ish beruvchi va ishchi bir-birining joylashuvini xaritada ko‘radi." />
+                  </div>
+                  <Button className="w-full" size="lg" disabled={name.trim().length < 3 || !district || !location} onClick={() => setStep("password")}>
                     Davom etish
                   </Button>
                 </div>
