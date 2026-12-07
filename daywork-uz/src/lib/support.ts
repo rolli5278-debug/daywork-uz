@@ -107,7 +107,7 @@ export const SEED_FAQ: Faq[] = [
   seedFaq("faq-2", 2, "Umumiy", "Kimlar foydalana oladi?", "18 yoshdan 40 yoshgacha bo‘lgan, O‘zbekiston telefon raqamiga ega foydalanuvchilar."),
   seedFaq("faq-3", 3, "Hisob va xavfsizlik", "Parolimni unutdim. Nima qilaman?", "Kirish sahifasida “Parolni unutdingizmi?” tugmasini bosing, telefon raqamingizga kelgan kodni kiriting va yangi parol o‘rnating."),
   seedFaq("faq-4", 4, "Hisob va xavfsizlik", "Hisobim qulflanib qoldi.", "5 marta noto‘g‘ri parol kiritilsa, hisob 15 daqiqaga qulflanadi. Kuting yoki parolni tiklang. Muammo davom etsa, murojaat qoldiring."),
-  seedFaq("faq-5", 5, "To‘lov va balans", "Komissiya qancha?", "Faqat yakunlangan ishdan 1%, ishchi balansidan yechiladi. Zayavka joylash bepul."),
+  seedFaq("faq-5", 5, "To‘lov va balans", "Komissiya qancha?", "Ishchi ishni qabul qilganda 1% xizmat haqi balansidan yechiladi. Ish beruvchi 10 daqiqa ichida bekor qilsa, xizmat haqi ishchiga qaytariladi. Zayavka joylash bepul."),
   seedFaq("faq-6", 6, "Reyting va shikoyatlar", "Shikoyatimni kim ko‘radi?", "Shikoyatlarni faqat administratorlar ko‘radi. Tasdiqlangan shikoyatlar soni foydalanuvchining ommaviy profilida ko‘rsatiladi."),
 ];
 

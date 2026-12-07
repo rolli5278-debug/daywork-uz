@@ -3,7 +3,7 @@
 // different phones see each other. Accounts are still per device (localStorage): each device
 // proves who it is with a random secret it generated the first time it talked to the server.
 import { useEffect, useRef, useState } from "react";
-import { store, type GeoPoint, type Job } from "@/lib/mardikor";
+import { read, store, txStore, write, formatSum, type GeoPoint, type Job } from "@/lib/mardikor";
 
 const URL = "https://udupfvuoozzkcpgmagdl.supabase.co/functions/v1/market";
 
@@ -13,6 +13,8 @@ export type MAcceptance = {
   id: string; jobId: string; workerId: string; workerName: string; workerPhone: string;
   workerLocation?: GeoPoint; status: "active" | "done" | "cancelled";
   employerDone: boolean; workerDone: boolean; cancelledBy?: "employer" | "worker"; cancelledAt?: number; at: number;
+  /** 1% platform fee, computed by the server when the worker accepted (0 for older acceptances). */
+  fee: number; feeRefunded: boolean;
   /** The other side's live location (only while the job is active and they share it). */
   otherLive: LivePoint | null;
 };
@@ -84,6 +86,40 @@ export const market = {
   live: (p: GeoPoint & { accuracy?: number }) => call("live", { lat: p.lat, lng: p.lng, accuracy: p.accuracy }),
   stopLive: () => call("live", { stop: true }),
 };
+
+/**
+ * Platform fee bookkeeping. The server decides the fee (1% of the job's pay) and whether it is
+ * refunded (only when the employer cancels). The worker's balance lives on the worker's phone,
+ * so this runs there: it takes each fee once, and gives it back once. Safe to call repeatedly.
+ * Returns the net change of the balance (0 if nothing happened).
+ */
+type FeeItem = { id: string; fee: number; feeRefunded: boolean; job: { title: string } };
+export function syncFees(items: FeeItem[]): number {
+  const p = store.profile();
+  if (!p) return 0;
+  const key = "mk_fee_ledger_" + p.id;
+  const led = read<{ charged: string[]; refunded: string[] }>(key, { charged: [], refunded: [] });
+  let delta = 0;
+  for (const a of items) {
+    if (!a.fee || a.fee <= 0) continue;
+    const wasCharged = led.charged.includes(a.id);
+    if (!wasCharged) {
+      led.charged.push(a.id);
+      if (a.feeRefunded) { led.refunded.push(a.id); continue; } // cancelled and refunded before we ever saw it: net zero
+      delta -= a.fee;
+      txStore.add({ kind: "commission", amount: -a.fee, note: `1% xizmat haqi: ${a.job.title}` });
+    }
+    if (a.feeRefunded && !led.refunded.includes(a.id)) {
+      led.refunded.push(a.id);
+      delta += a.fee;
+      txStore.add({ kind: "refund", amount: a.fee, note: `Xizmat haqi qaytarildi (ish beruvchi bekor qildi): ${a.job.title}` });
+    }
+  }
+  if (delta !== 0) store.saveProfile({ ...p, balance: p.balance + delta });
+  write(key, led);
+  return delta;
+}
+export { formatSum };
 
 const LIVE_KEY = "mk_live_on";
 const SEND_EVERY_MS = 15_000;

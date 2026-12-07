@@ -51,7 +51,7 @@ export default function Index() {
       <section className="mx-auto grid max-w-5xl gap-4 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { i: Phone, t: "SMS tasdiqlash", d: "Ikkala tomon ham telefon orqali tasdiqlanadi." },
-          { i: Percent, t: "Bepul", d: "Hozircha xizmat haqi olinmaydi." },
+          { i: Percent, t: "Atigi 1%", d: "Ish qabul qilinganda, ishchi balansidan." },
           { i: Gift, t: "Do‘stni taklif qiling", d: `Ikkalangizga ${formatSum(REFERRAL_BONUS)} bonus.` },
           { i: ShieldCheck, t: "Ishonchli belgisi", d: `${TRUSTED_THRESHOLD} ta yakunlangan ishdan keyin.` },
         ].map(({ i: I, t, d }) => (

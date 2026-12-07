@@ -190,6 +190,8 @@ export const txStore = {
 };
 /** Worker with negative balance cannot accept new jobs. */
 export const isBalanceBlocked = (p: { balance: number }) => p.balance < 0;
+/** The 1% fee is charged when accepting, so the balance must cover it. */
+export const feeShortfall = (p: { balance: number }, job: { pay: number }) => Math.max(0, commissionFor(job.pay) - p.balance);
 /** Referral code is valid if it looks like a user ID and is not your own. */
 export const referralError = (code: string, ownId: string, used: boolean): string | null => {
   if (used) return "Referal kod allaqachon ishlatilgan.";

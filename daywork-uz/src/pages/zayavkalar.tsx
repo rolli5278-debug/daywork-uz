@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
-import { REGIONS, employerIdFor, formatSum, store, type Job } from "@/lib/mardikor";
-import { market } from "@/lib/market";
+import { REGIONS, commissionFor, employerIdFor, feeShortfall, formatSum, isBalanceBlocked, store, type Job } from "@/lib/mardikor";
+import { market, syncFees } from "@/lib/market";
 import { statsFor } from "@/lib/reviews";
 import { RatingLabel } from "@/components/mardikor/Stars";
 import { Link } from "react-router-dom";
@@ -41,10 +41,20 @@ export default function Feed() {
   const accept = async () => {
     const p = store.profile();
     if (!p || !open) { toast.error("Qabul qilish uchun avval ro‘yxatdan o‘ting."); return; }
+    if (isBalanceBlocked(p)) { toast.error("Balansingiz manfiy. Avval balansni to‘ldiring."); return; }
+    // 1% fee is taken when the employer's contact opens, so the balance must cover it first.
+    const fee = commissionFor(open.pay), short = feeShortfall(p, open);
+    if (short > 0) {
+      toast.error(`Qabul qilish uchun balansda kamida ${formatSum(fee)} bo‘lishi kerak (1% xizmat haqi). Yetmayapti: ${formatSum(short)}.`, {
+        action: { label: "To‘ldirish", onClick: () => nav("/balans") },
+      });
+      return;
+    }
     setBusy(true);
     try {
-      await market.accept(open.id, p.location);
-      toast.success("O‘rin sizga biriktirildi. Ish beruvchi telefoni va xaritadagi manzili ochildi.");
+      const r = await market.accept(open.id, p.location);
+      syncFees([{ ...r.acceptance, job: { title: open.title } }]);
+      toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(r.acceptance.fee)} (1%) yechildi, ish beruvchi telefoni va manzili ochildi.`);
       setOpen(null);
       nav("/mening");
     } catch (e) {
@@ -100,9 +110,11 @@ export default function Feed() {
               <div>To‘lov (1 ishchi): <b>{formatSum(open.pay)}</b></div>
               <div>Sana: <b>{open.date}</b></div>
               <div>O‘rinlar: <b>{open.taken} / {open.slots} band</b></div>
+              <div>Xizmat haqi (1%): <b>{formatSum(commissionFor(open.pay))}</b></div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Qabul qilganingizda ish beruvchining telefoni va ish joyi xaritada ochiladi. Fikringizdan qaytsangiz, 10 daqiqa ichida bekor qilishingiz mumkin.
+              Qabul qilganingizda 1% xizmat haqi balansingizdan darhol yechiladi, ish beruvchining telefoni va ish joyi xaritada ochiladi.
+              Fikringizdan qaytsangiz, 10 daqiqa ichida bekor qilishingiz mumkin (ish beruvchi bekor qilsa xizmat haqi qaytariladi, siz bekor qilsangiz qaytarilmaydi).
             </p>
             <Button size="lg" onClick={accept} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Qabul qilish</Button>
           </DialogContent>

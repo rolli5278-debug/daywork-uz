@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MapLinks, PinsMap, type MapPinData } from "@/components/mardikor/Map";
 import { cancelMsLeft, formatCountdown, formatSum, store, type GeoPoint, type User } from "@/lib/mardikor";
-import { ago, market, useLiveShare, type MAcceptance, type Mine as MineData } from "@/lib/market";
+import { ago, market, syncFees, useLiveShare, type MAcceptance, type Mine as MineData } from "@/lib/market";
 import { complaintStore, reviewStore } from "@/lib/reviews";
 
 const POLL_MS = 10_000;
@@ -109,6 +109,8 @@ export default function Mine() {
       const d = await market.mine();
       setOffset(d.serverNow - Date.now());
       setData(d);
+      // Take / return the 1% fees for acceptances we have not booked yet (e.g. employer cancelled).
+      if (syncFees(d.taken) !== 0) setP(store.profile());
     } catch (e) { toast.error((e as Error).message); }
   }, []);
 
@@ -150,7 +152,7 @@ export default function Mine() {
     setAskCancel(null); setBusy(a.id);
     try {
       await market.cancel(a.id);
-      toast.success(by === "employer" ? "Bekor qilindi. O‘rin boshqa ishchilar uchun yana bo‘shadi." : "Bekor qilindi. O‘rin boshqa ishchilar uchun bo‘shadi.");
+      toast.success(by === "employer" ? "Bekor qilindi. Ishchiga xizmat haqi qaytariladi, o‘rin yana bo‘shaydi." : "Bekor qilindi. O‘rin boshqa ishchilar uchun bo‘shadi.");
       await load();
     } catch (e) { toast.error((e as Error).message); await load(); } finally { setBusy(null); }
   };
@@ -203,6 +205,7 @@ export default function Mine() {
                 {a.status === "cancelled" ? (
                   <p className="mt-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
                     {a.cancelledBy === "worker" ? "Siz bu ishni bekor qildingiz." : "Ish beruvchi bu ishni bekor qildi."}
+                    {a.fee > 0 ? (a.feeRefunded ? ` Xizmat haqi (${formatSum(a.fee)}) balansingizga qaytarildi.` : ` Xizmat haqi (${formatSum(a.fee)}) qaytarilmadi.`) : ""}
                   </p>
                 ) : (<>
                   <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3 text-sm">
@@ -227,6 +230,7 @@ export default function Mine() {
                       </span>
                     </div>
                   )}
+                  {a.fee > 0 && <p className="mt-3 text-xs text-muted-foreground">Xizmat haqi (1%): {formatSum(a.fee)} — qabul qilganda balansdan yechilgan.</p>}
                   <Feedback t={t} done={a.status === "done"} onRate={setRate} onComplain={setComplain} />
                 </>)}
               </div>
@@ -293,8 +297,8 @@ export default function Mine() {
               <DialogTitle>Ishni bekor qilasizmi?</DialogTitle>
               <DialogDescription>
                 {askCancel.by === "worker"
-                  ? "Bu ish sizdan olinadi va o‘rin boshqa ishchilarga bo‘shaydi."
-                  : "Ishchi bu ishdan chiqariladi va o‘rin yana bo‘shaydi."}
+                  ? `Bu ish sizdan olinadi va o‘rin boshqa ishchilarga bo‘shaydi.${askCancel.a.fee > 0 ? ` Xizmat haqi (${formatSum(askCancel.a.fee)}) qaytarilmaydi.` : ""}`
+                  : `Ishchi bu ishdan chiqariladi va o‘rin yana bo‘shaydi.${askCancel.a.fee > 0 ? " Ishchiga xizmat haqi qaytariladi." : ""}`}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

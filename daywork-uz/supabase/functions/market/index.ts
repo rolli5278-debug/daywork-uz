@@ -14,6 +14,7 @@ const CORS = {
 const CANCEL_WINDOW_MIN = 10;
 const MAX_OPEN_JOBS = 5;
 const LIVE_FRESH_MIN = 30; // live points older than this are not shown
+const COMMISSION_RATE = 0.01; // platform fee, taken from the worker when the job is accepted
 
 class Fail extends Error { constructor(public code: string, public status = 400) { super(code); } }
 
@@ -62,6 +63,7 @@ const accOut = (a: Record<string, unknown>) => ({
   id: a.id, jobId: a.job_id, workerId: a.worker_id, workerName: a.worker_name, workerPhone: a.worker_phone,
   workerLocation: a.worker_lat != null ? { lat: a.worker_lat, lng: a.worker_lng } : undefined,
   status: a.status, employerDone: a.employer_done, workerDone: a.worker_done,
+  fee: a.fee ?? 0, feeRefunded: !!a.fee_refunded,
   cancelledBy: a.cancelled_by ?? undefined, cancelledAt: a.cancelled_at ? new Date(a.cancelled_at as string).getTime() : undefined,
   at: new Date(a.created_at as string).getTime(),
 });
@@ -103,8 +105,10 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
       const live = await tx`select worker_id from mk_acceptances where job_id = ${jobId}::uuid and status <> 'cancelled'`;
       if (live.some((r) => r.worker_id === me.uid)) throw new Fail("already_accepted");
       if (live.length >= job.slots) throw new Fail("full");
-      const [a] = await tx`insert into mk_acceptances (job_id, worker_id, worker_name, worker_phone, worker_lat, worker_lng)
-        values (${jobId}::uuid, ${me.uid}, ${me.name}, ${me.phone}, ${loc?.lat ?? null}, ${loc?.lng ?? null}) returning *`;
+      // The fee is computed here from the job's pay, so the browser cannot choose it.
+      const fee = Math.round(Number(job.pay) * COMMISSION_RATE);
+      const [a] = await tx`insert into mk_acceptances (job_id, worker_id, worker_name, worker_phone, worker_lat, worker_lng, fee)
+        values (${jobId}::uuid, ${me.uid}, ${me.name}, ${me.phone}, ${loc?.lat ?? null}, ${loc?.lng ?? null}, ${fee}) returning *`;
       return { acceptance: accOut(a), job: jobOut({ ...job, taken: live.length + 1 }, true) };
     });
   },
@@ -156,7 +160,10 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
     if (!a) throw new Fail("not_found");
     const by = a.worker_id === me.uid ? "worker" : a.employer_id === me.uid ? "employer" : null;
     if (!by) throw new Fail("forbidden", 403);
-    const rows = await sql`update mk_acceptances set status = 'cancelled', cancelled_by = ${by}, cancelled_at = now()
+    // The fee goes back to the worker only when the EMPLOYER cancels (a worker who cancels
+    // has already received the employer's phone number).
+    const rows = await sql`update mk_acceptances set status = 'cancelled', cancelled_by = ${by}, cancelled_at = now(),
+        fee_refunded = (${by}::text = 'employer' and fee > 0)
       where id = ${id}::uuid and status = 'active' and not employer_done and not worker_done
         and created_at > now() - make_interval(mins => ${CANCEL_WINDOW_MIN}) returning *`;
     if (!rows.length) throw new Fail("cancel_window_over");

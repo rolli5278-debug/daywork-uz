@@ -1,0 +1,17 @@
+{
+  "name": "daywork-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android (APK) wrapper of the Daywork.uz web app, built with Capacitor.",
+  "scripts": {
+    "web": "cd ../daywork-uz && npm run build && rm -rf ../daywork-android/www && cp -r dist ../daywork-android/www",
+    "sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}
