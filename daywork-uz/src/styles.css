@@ -161,3 +161,22 @@
   }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 }
+
+/* ---- Mobile interface (Android app, or browser with ?ui=mobile) ---- */
+:root {
+  /* system-bar sizes: injected by Capacitor's SystemBars plugin, env() as fallback */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --nav-h: 64px;
+}
+.mobile-ui { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
+.mobile-ui *, .mobile-ui { -webkit-touch-callout: none; }
+.mobile-ui input, .mobile-ui textarea, .mobile-ui select { font-size: 16px; }
+.mobile-ui button, .mobile-ui a[role="button"], .mobile-ui [role="tab"], .mobile-ui [role="combobox"] { min-height: 44px; }
+.mobile-ui main { padding-top: 1rem !important; padding-bottom: 1.5rem !important; }
+.mobile-ui .min-h-screen { min-height: 0; }
+.mobile-ui ::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.skeleton { position: relative; overflow: hidden; background: var(--muted); border-radius: 0.75rem; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent); animation: shimmer 1.4s infinite; }

@@ -3,5 +3,8 @@
   "appName": "Daywork.uz",
   "webDir": "www",
   "server": { "androidScheme": "https" },
-  "android": { "allowMixedContent": false }
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1500, "launchAutoHide": true, "backgroundColor": "#124830", "showSpinner": false },
+    "SystemBars": { "insetsHandling": "css" }
+  }
 }

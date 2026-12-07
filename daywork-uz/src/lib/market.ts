@@ -74,7 +74,24 @@ async function call<T>(action: string, extra: Record<string, unknown> = {}, with
   return data as T;
 }
 
+const DELETE_URL = "https://udupfvuoozzkcpgmagdl.supabase.co/functions/v1/delete-account";
+async function deleteAccountOnServer(): Promise<void> {
+  let res: Response;
+  try { res = await fetch(DELETE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(authFields()) }); }
+  catch { throw new MarketError("network_error"); }
+  const data = await res.json().catch(() => ({ ok: false, error: "server_error" }));
+  if (!data.ok) throw new MarketError(data.error ?? "server_error");
+}
+/** Removes the account's data from this phone (call after the server confirmed the deletion). */
+export function wipeLocalAccount(id: string) {
+  try {
+    write("mk_users", read<{ id: string }[]>("mk_users", []).filter((u) => u.id !== id));
+    ["mk_session", "mk_tx", "mk_live_on", "mk_profile", "mk_dev_secret_" + id, "mk_fee_ledger_" + id].forEach((k) => localStorage.removeItem(k));
+  } catch { /* storage unavailable */ }
+}
+
 export const market = {
+  deleteAccount: deleteAccountOnServer,
   feed: (region?: string) => call<{ jobs: MJob[] }>("feed", { region: region ?? null }, false).then((r) => r.jobs),
   postJob: (j: { type: string; title: string; description: string; pay: number; date: string; region: string; district: string; slots: number; location: GeoPoint }) =>
     call<{ job: MJob }>("post_job", { job: { ...j, lat: j.location.lat, lng: j.location.lng } }).then((r) => r.job),

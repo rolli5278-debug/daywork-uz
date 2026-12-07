@@ -9,7 +9,8 @@ import { ComplaintDialog, ReviewDialog, type Target } from "@/components/mardiko
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveSheet } from "@/components/ui/sheet";
+import { PullToRefresh } from "@/mobile/PullToRefresh";
 import { MapLinks, PinsMap, type MapPinData } from "@/components/mardikor/Map";
 import { cancelMsLeft, formatCountdown, formatSum, store, type GeoPoint, type User } from "@/lib/mardikor";
 import { ago, market, syncFees, useLiveShare, type MAcceptance, type Mine as MineData } from "@/lib/market";
@@ -180,6 +181,7 @@ export default function Mine() {
   return (
     <div className="min-h-screen">
       <AppHeader />
+      <PullToRefresh onRefresh={load}>
       <main className="mx-auto max-w-3xl px-4 py-10">
         <h1 className="text-3xl font-bold">Mening ishlarim</h1>
         <p className="mt-1 text-sm text-muted-foreground">Yakunlangan ishlar: <b>{p.completed}</b></p>
@@ -290,24 +292,20 @@ export default function Mine() {
         </Tabs>
         )}
       </main>
-      <Dialog open={!!askCancel} onOpenChange={(o) => !o && setAskCancel(null)}>
-        {askCancel && (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Ishni bekor qilasizmi?</DialogTitle>
-              <DialogDescription>
-                {askCancel.by === "worker"
-                  ? `Bu ish sizdan olinadi va o‘rin boshqa ishchilarga bo‘shaydi.${askCancel.a.fee > 0 ? ` Xizmat haqi (${formatSum(askCancel.a.fee)}) qaytarilmaydi.` : ""}`
-                  : `Ishchi bu ishdan chiqariladi va o‘rin yana bo‘shaydi.${askCancel.a.fee > 0 ? " Ishchiga xizmat haqi qaytariladi." : ""}`}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="ghost" onClick={() => setAskCancel(null)}>Yo‘q, qoldirish</Button>
-              <Button variant="destructive" onClick={doCancel}><XCircle /> Ha, bekor qilish</Button>
-            </div>
-          </DialogContent>
-        )}
-      </Dialog>
+      </PullToRefresh>
+      <ResponsiveSheet
+        open={!!askCancel}
+        onOpenChange={(o) => !o && setAskCancel(null)}
+        title="Ishni bekor qilasizmi?"
+        description={askCancel?.by === "worker"
+          ? `Bu ish sizdan olinadi va o‘rin boshqa ishchilarga bo‘shaydi.${askCancel.a.fee > 0 ? ` Xizmat haqi (${formatSum(askCancel.a.fee)}) qaytarilmaydi.` : ""}`
+          : `Ishchi bu ishdan chiqariladi va o‘rin yana bo‘shaydi.${askCancel && askCancel.a.fee > 0 ? " Ishchiga xizmat haqi qaytariladi." : ""}`}
+      >
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="ghost" className="h-12 sm:h-10" onClick={() => setAskCancel(null)}>Yo‘q, qoldirish</Button>
+          <Button variant="destructive" className="h-12 sm:h-10" onClick={doCancel}><XCircle /> Ha, bekor qilish</Button>
+        </div>
+      </ResponsiveSheet>
       <ReviewDialog target={rate} onClose={() => setRate(null)} onDone={done} />
       <ComplaintDialog target={complain} onClose={() => setComplain(null)} onDone={done} />
     </div>

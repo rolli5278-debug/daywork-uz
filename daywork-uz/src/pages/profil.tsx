@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { REGIONS, store, users, type GeoPoint, type User } from "@/lib/mardikor";
 import { LocationPicker } from "@/components/mardikor/Map";
+import { ResponsiveSheet } from "@/components/ui/sheet";
+import { market, wipeLocalAccount } from "@/lib/market";
 import { changePassword, passwordIssues } from "@/lib/auth";
 import { statsFor } from "@/lib/reviews";
 
@@ -32,6 +34,9 @@ export default function Profil() {
   const [next, setNext] = useState("");
   const [next2, setNext2] = useState("");
   const [busy, setBusy] = useState(false);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delText, setDelText] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
 
   useEffect(() => {
     const x = store.profile();
@@ -60,6 +65,15 @@ export default function Profil() {
     toast.success("Parol o‘zgartirildi");
   };
   const s = statsFor(p.id);
+  const CONFIRM = "O‘CHIRISH";
+  const doDelete = async () => {
+    setDelBusy(true);
+    try { await market.deleteAccount(); }
+    catch (e) { toast.error((e as Error).message); setDelBusy(false); return; }
+    wipeLocalAccount(p.id); store.logout();
+    toast.success("Hisobingiz va ma’lumotlaringiz o‘chirildi.");
+    nav("/");
+  };
 
   return (
     <div className="min-h-screen">
@@ -137,6 +151,24 @@ export default function Profil() {
         </section>
 
         <Button variant="ghost" onClick={() => { store.logout(); nav("/"); }}><LogOut /> Chiqish</Button>
+
+        <section className="rounded-2xl border border-destructive/30 bg-card p-6">
+          <h2 className="text-lg font-semibold">Hisobni o‘chirish</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Ism, telefon, joylashuv va Telegram bog‘lanishingiz o‘chiriladi. Bu amalni qaytarib bo‘lmaydi. <Link to="/maxfiylik" className="underline">Maxfiylik siyosati</Link></p>
+          <Button variant="outline" className="mt-4 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setDelText(""); setDelOpen(true); }}>Hisobni o‘chirish</Button>
+        </section>
+
+        <ResponsiveSheet open={delOpen} onOpenChange={(o) => !delBusy && setDelOpen(o)} title="Hisobni o‘chirasizmi?"
+          description="Faol ishlaringiz bekor qilinadi, e’lon qilgan zayavkalaringiz yopiladi. Ma’lumotlaringiz serverdan va shu telefondan o‘chiriladi.">
+          <Label htmlFor="del">Tasdiqlash uchun <b>{CONFIRM}</b> deb yozing</Label>
+          <Input id="del" value={delText} onChange={(e) => setDelText(e.target.value)} autoComplete="off" />
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" className="h-12 sm:h-10" disabled={delBusy} onClick={() => setDelOpen(false)}>Bekor qilish</Button>
+            <Button variant="destructive" className="h-12 sm:h-10" disabled={delBusy || delText.trim().toUpperCase() !== CONFIRM} onClick={doDelete}>
+              {delBusy && <Loader2 className="animate-spin" />} Ha, o‘chirish
+            </Button>
+          </div>
+        </ResponsiveSheet>
       </main>
     </div>
   );

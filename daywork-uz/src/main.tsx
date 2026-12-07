@@ -16,7 +16,32 @@ import Reyting from "@/pages/reyting";
 import PublicProfile from "@/pages/foydalanuvchi";
 import Yordam from "@/pages/yordam";
 import Murojaat from "@/pages/murojaat";
+import Maxfiylik from "@/pages/maxfiylik";
 import { ensureSeedAdmins } from "@/lib/auth";
+import { initUiMode, isMobileUI } from "@/mobile/env";
+import { setupSystemBars } from "@/mobile/native";
+import MobileShell from "@/mobile/MobileShell";
+import MobileHome from "@/mobile/MobileHome";
+import MobileFeed from "@/mobile/MobileFeed";
+
+initUiMode();
+const MOBILE = isMobileUI();
+if (MOBILE) setupSystemBars();
+
+const shared = [
+  <Route key="kirish" path="/kirish" element={<Kirish />} />,
+  <Route key="rol" path="/rol" element={<Rol />} />,
+  <Route key="new" path="/zayavka-yangi" element={<NewJob />} />,
+  <Route key="mine" path="/mening" element={<Mine />} />,
+  <Route key="bal" path="/balans" element={<Balance />} />,
+  <Route key="prof" path="/profil" element={<Profil />} />,
+  <Route key="admin" path="/admin" element={<Admin />} />,
+  <Route key="rate" path="/reyting" element={<Reyting />} />,
+  <Route key="u" path="/u/:id" element={<PublicProfile />} />,
+  <Route key="help" path="/yordam" element={<Yordam />} />,
+  <Route key="help2" path="/yordam/:id" element={<Murojaat />} />,
+  <Route key="priv" path="/maxfiylik" element={<Maxfiylik />} />,
+];
 
 function NotFound() {
   return (
@@ -39,22 +64,23 @@ try { localStorage.removeItem("mk_profile"); } catch { /* storage unavailable */
 ensureSeedAdmins().catch(console.error).finally(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/kirish" element={<Kirish />} />
-        <Route path="/rol" element={<Rol />} />
-        <Route path="/zayavkalar" element={<Feed />} />
-        <Route path="/zayavka-yangi" element={<NewJob />} />
-        <Route path="/mening" element={<Mine />} />
-        <Route path="/balans" element={<Balance />} />
-        <Route path="/profil" element={<Profil />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/reyting" element={<Reyting />} />
-        <Route path="/u/:id" element={<PublicProfile />} />
-        <Route path="/yordam" element={<Yordam />} />
-        <Route path="/yordam/:id" element={<Murojaat />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      {MOBILE ? (
+        <Routes>
+          <Route element={<MobileShell />}>
+            <Route path="/" element={<MobileHome />} />
+            <Route path="/zayavkalar" element={<MobileFeed />} />
+            {shared}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      ) : (
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/zayavkalar" element={<Feed />} />
+          {shared}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      )}
       <Toaster />
     </BrowserRouter>
   </StrictMode>,

@@ -4,6 +4,7 @@ import { LifeBuoy, ShieldCheck } from "lucide-react";
 import { store, type User } from "@/lib/mardikor";
 import { TelegramButton } from "./TelegramButton";
 import { tickets } from "@/lib/support";
+import { isMobileUI } from "@/mobile/env";
 
 const Dot = ({ n }: { n: number }) => (n > 0 ? <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white" aria-label={`${n} ta yangi`}>{n}</span> : null);
 
@@ -17,6 +18,7 @@ export function AppHeader() {
     const u = store.profile(); setP(u);
     if (u) { setUnread(tickets.unreadForUser(u.id)); if (u.role === "admin") setAdminNew(tickets.unreadForAdmin()); }
   }, []);
+  if (isMobileUI()) return null; // the mobile interface has its own top app bar
   return (
     <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
