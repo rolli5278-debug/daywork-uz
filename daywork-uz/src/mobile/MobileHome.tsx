@@ -11,11 +11,11 @@ const FEATURES = [
   { Icon: Send, t: "Telegram orqali kod", d: "Kirish kodi Telegram botdan keladi" },
   { Icon: MapPin, t: "Xarita va jonli joylashuv", d: "Ish joyi va ishchi xaritada" },
   { Icon: Timer, t: "10 daqiqa ichida bekor", d: "Fikringizdan qaytsangiz bo‘ladi" },
-  { Icon: Percent, t: "Atigi 1% xizmat haqi", d: "Ish qabul qilinganda" },
+  { Icon: Percent, t: "Atigi 2 000 so‘m", d: "Ish qabul qilinganda" },
 ];
 
 export default function MobileHome() {
-  useHead("Daywork.uz — kunlik ish", "Kunlik ish toping yoki ishchi toping.");
+  useHead("Daywork — kunlik ish", "Kunlik ish toping yoki ishchi toping.");
   const nav = useNavigate();
   const [p, setP] = useState(() => store.profile());
   const [jobs, setJobs] = useState<Job[] | null>(null);

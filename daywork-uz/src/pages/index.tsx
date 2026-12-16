@@ -16,7 +16,7 @@ const steps = [
 ];
 
 export default function Index() {
-  useHead("Daywork.uz — kunlik ish toping yoki ishchi toping", "Ish beruvchilar zayavka qoldiradi, ishchilar mosini qabul qiladi. Telefon va SMS orqali tasdiqlash.");
+  useHead("Daywork — kunlik ish toping yoki ishchi toping", "Ish beruvchilar zayavka qoldiradi, ishchilar mosini qabul qiladi. Telefon va SMS orqali tasdiqlash.");
   return (
     <div className="min-h-screen">
       <AppHeader />
@@ -51,7 +51,7 @@ export default function Index() {
       <section className="mx-auto grid max-w-5xl gap-4 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { i: Phone, t: "SMS tasdiqlash", d: "Ikkala tomon ham telefon orqali tasdiqlanadi." },
-          { i: Percent, t: "Atigi 1%", d: "Ish qabul qilinganda, ishchi balansidan." },
+          { i: Percent, t: "Atigi 2 000 so‘m", d: "Har bir qabul qilingan ish uchun, ishchi balansidan." },
           { i: Gift, t: "Do‘stni taklif qiling", d: `Ikkalangizga ${formatSum(REFERRAL_BONUS)} bonus.` },
           { i: ShieldCheck, t: "Ishonchli belgisi", d: `${TRUSTED_THRESHOLD} ta yakunlangan ishdan keyin.` },
         ].map(({ i: I, t, d }) => (
@@ -78,7 +78,7 @@ export default function Index() {
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
         <div className="mb-3 flex justify-center"><TelegramButton variant="icon" /></div>
         <div className="mb-2 flex justify-center gap-4"><Link to="/yordam" className="hover:text-primary">Yordam va FAQ</Link><Link to="/yordam#murojaat" className="hover:text-primary">Adminga murojaat</Link></div>
-        © 2026 Daywork.uz · Foydalanish yoshi 18–40
+        © 2026 Daywork · Foydalanish yoshi 18–40
       </footer>
     </div>
   );

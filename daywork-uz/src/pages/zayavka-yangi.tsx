@@ -15,7 +15,7 @@ import { LocationPicker } from "@/components/mardikor/Map";
 
 
 export default function NewJob() {
-  useHead("Yangi zayavka — Daywork.uz", "Ish turi, to‘lov va kerakli ishchilar sonini kiritib zayavka qoldiring.");
+  useHead("Yangi zayavka — Daywork", "Ish turi, to‘lov va kerakli ishchilar sonini kiritib zayavka qoldiring.");
   const nav = useNavigate();
   const [p, setP] = useState<Profile | null>(null);
   const [f, setF] = useState({ type: "", title: "", description: "", pay: "", date: "", slots: "1" });

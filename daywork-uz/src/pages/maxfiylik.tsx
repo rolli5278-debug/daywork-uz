@@ -7,22 +7,22 @@ const S = ({ t, children }: { t: string; children: React.ReactNode }) => (
 );
 
 export default function Maxfiylik() {
-  useHead("Maxfiylik siyosati — Daywork.uz", "Daywork.uz qanday ma’lumotlarni yig‘adi, nima uchun ishlatadi va ularni qanday o‘chirish mumkin.");
+  useHead("Maxfiylik siyosati — Daywork", "Daywork qanday ma’lumotlarni yig‘adi, nima uchun ishlatadi va ularni qanday o‘chirish mumkin.");
   return (
     <div className="min-h-screen">
       <AppHeader />
       <main className="mx-auto max-w-2xl px-4 py-10">
         <h1 className="text-3xl font-bold">Maxfiylik siyosati</h1>
-        <p className="mt-1 text-xs text-muted-foreground">Kuchga kirgan sana: 2026-yil 7-dekabr · Daywork.uz (kunlik ish platformasi)</p>
+        <p className="mt-1 text-xs text-muted-foreground">Kuchga kirgan sana: 2026-yil 7-dekabr · Daywork (kunlik ish platformasi)</p>
 
         <S t="1. Biz kimmiz">
-          <p>Daywork.uz kunlik ish beruvchilar va ishchilarni bog‘laydigan platforma (sayt va Android ilova). Ilova 18 yoshdan 40 yoshgacha bo‘lgan foydalanuvchilar uchun mo‘ljallangan.</p>
+          <p>Daywork kunlik ish beruvchilar va ishchilarni bog‘laydigan platforma (sayt va Android ilova). Ilova 18 yoshdan 40 yoshgacha bo‘lgan foydalanuvchilar uchun mo‘ljallangan.</p>
         </S>
         <S t="2. Qanday ma’lumotlarni yig‘amiz">
           <ul className="list-disc space-y-1 pl-5">
             <li><b>Hisob:</b> ism-familiya, telefon raqam (Telegram bot orqali tasdiqlanadi) yoki email, viloyat va tuman.</li>
             <li><b>Joylashuv:</b> ro‘yxatdan o‘tishda va profilda belgilagan nuqtangiz; ish e’lon qilganda ish joyi; ish qabul qilganda joylashuvingiz. Siz “Jonli joylashuv”ni yoqsangiz, qurilmangizning aniq joylashuvi har ~15 soniyada yuboriladi (faqat ilova ochiq turganda). To‘xtatsangiz, serverdagi nuqta o‘chiriladi.</li>
-            <li><b>Faoliyat:</b> e’lon qilingan zayavkalar, qabul qilingan ishlar, bekor qilishlar va xizmat haqi (1%) yozuvlari.</li>
+            <li><b>Faoliyat:</b> e’lon qilingan zayavkalar, qabul qilingan ishlar, bekor qilishlar va xizmat haqi (har bir qabul uchun 2 000 so‘m), chat xabarlari, bildirishnomalar yozuvlari.</li>
             <li><b>Telegram:</b> kod yuborish uchun telefon raqamingiz bilan bog‘langan Telegram chat identifikatori.</li>
             <li><b>Qurilmada saqlanadi:</b> parol (shifrlangan ko‘rinishda), balans va tranzaksiyalar tarixi, baholar va murojaatlar. Bu ma’lumotlar telefoningiz xotirasida turadi.</li>
           </ul>

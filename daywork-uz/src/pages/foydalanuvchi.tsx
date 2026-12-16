@@ -17,7 +17,7 @@ export default function PublicProfile() {
   const reviews = useMemo(() => reviewStore.publicAll().filter((r) => r.toId === id).sort((a, b) => b.at - a.at), [id]);
   const seedEmployer = SEED_JOBS.find((j) => employerIdFor(j) === id)?.employer;
   const name = u?.name ?? seedEmployer ?? reviews[0]?.toName ?? store.acceptances().find((a) => a.workerId === id)?.workerName;
-  useHead(`${name ?? "Foydalanuvchi"} — Daywork.uz`, "Ommaviy profil: reyting va izohlar.");
+  useHead(`${name ?? "Foydalanuvchi"} — Daywork`, "Ommaviy profil: reyting va izohlar.");
   const s = statsFor(id);
 
   if (!name || u?.blocked) return (

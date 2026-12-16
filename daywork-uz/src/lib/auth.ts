@@ -205,7 +205,7 @@ export async function sendEmailOtp(email: string): Promise<{ ok: boolean; error?
           template_params: {
             to_email: clean,
             otp_code: code,
-            message: `Sizning Daywork.uz tasdiqlash kodingiz: ${code}`,
+            message: `Sizning Daywork tasdiqlash kodingiz: ${code}`,
           },
         }),
       });

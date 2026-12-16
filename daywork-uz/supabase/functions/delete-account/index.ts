@@ -38,9 +38,12 @@ Deno.serve(async (req) => {
       await tx`update mk_acceptances set worker_name = ${GONE}, worker_phone = '', worker_lat = null, worker_lng = null where worker_id = ${uid}`;
       await tx`update mk_jobs set status = 'closed', employer_name = ${GONE}, employer_phone = '' where employer_id = ${uid}`;
       await tx`delete from mk_live where user_id = ${uid}`;
+      await tx`delete from mk_notifications where user_id = ${uid}`;
+      await tx`delete from mk_chat_reads where user_id = ${uid}`;
+      await tx`update mk_messages set body = 'Xabar o‘chirildi' where sender_id = ${uid}`;
       // jobs/acceptances reference the account row (foreign keys), so it is anonymised rather than dropped:
       // no name, no phone, and a random secret hash so nobody can ever authenticate as it again.
-      await tx`update mk_accounts set name = ${GONE}, phone = '', secret_hash = ${crypto.randomUUID() + crypto.randomUUID()} where id = ${uid}`;
+      await tx`update mk_accounts set name = ${GONE}, phone = '', region = '', district = '', secret_hash = ${crypto.randomUUID() + crypto.randomUUID()} where id = ${uid}`;
       if (digits.length >= 9) {
         await tx`delete from telegram_links where regexp_replace(phone, '[^0-9]', '', 'g') = ${digits}`;
         await tx`delete from otp_codes where regexp_replace(phone, '[^0-9]', '', 'g') = ${digits}`;

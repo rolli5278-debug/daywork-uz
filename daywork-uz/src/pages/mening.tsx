@@ -93,7 +93,7 @@ const livePin = (p: { lat: number; lng: number } | null | undefined, label: stri
   p ? { point: { lat: p.lat, lng: p.lng }, label, kind } : null;
 
 export default function Mine() {
-  useHead("Mening ishlarim — Daywork.uz", "Qabul qilgan ishlaringiz, e’lon qilgan zayavkalaringiz, xarita va bekor qilish.");
+  useHead("Mening ishlarim — Daywork", "Qabul qilgan ishlaringiz, e’lon qilgan zayavkalaringiz, xarita va bekor qilish.");
   const [p, setP] = useState<User | null>(null);
   const [data, setData] = useState<MineData | null>(null);
   const [offset, setOffset] = useState(0); // serverNow - Date.now(), so countdowns match the server
@@ -110,7 +110,7 @@ export default function Mine() {
       const d = await market.mine();
       setOffset(d.serverNow - Date.now());
       setData(d);
-      // Take / return the 1% fees for acceptances we have not booked yet (e.g. employer cancelled).
+      // Take / return the fees for acceptances we have not booked yet (e.g. employer cancelled).
       if (syncFees(d.taken) !== 0) setP(store.profile());
     } catch (e) { toast.error((e as Error).message); }
   }, []);
@@ -227,12 +227,13 @@ export default function Mine() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                       <span>Siz: {a.workerDone ? "✓ tasdiqladingiz" : "kutilmoqda"} · Ish beruvchi: {a.employerDone ? "✓" : "kutilmoqda"}</span>
                       <span className="flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="secondary"><Link to={`/chat/${a.id}`}>Chat</Link></Button>
                         <CancelButton a={a} now={now} onClick={() => setAskCancel({ a, by: "worker" })} />
                         {!a.workerDone && <Button size="sm" disabled={busy === a.id} onClick={() => confirm(a, "worker")}>Ish yakunlandi</Button>}
                       </span>
                     </div>
                   )}
-                  {a.fee > 0 && <p className="mt-3 text-xs text-muted-foreground">Xizmat haqi (1%): {formatSum(a.fee)} — qabul qilganda balansdan yechilgan.</p>}
+                  {a.fee > 0 && <p className="mt-3 text-xs text-muted-foreground">Xizmat haqi: {formatSum(a.fee)} — qabul qilganda balansdan yechilgan.</p>}
                   <Feedback t={t} done={a.status === "done"} onRate={setRate} onComplain={setComplain} />
                 </>)}
               </div>
@@ -276,7 +277,8 @@ export default function Mine() {
                         />
                         {a.status === "active" && (
                           <div className="mt-3 flex flex-wrap justify-end gap-2">
-                            <CancelButton a={a} now={now} onClick={() => setAskCancel({ a, by: "employer" })} />
+                            <Button asChild size="sm" variant="secondary"><Link to={`/chat/${a.id}`}>Chat</Link></Button>
+                        <CancelButton a={a} now={now} onClick={() => setAskCancel({ a, by: "employer" })} />
                             {!a.employerDone && <Button size="sm" disabled={busy === a.id} onClick={() => confirm(a, "employer")}>Ish yakunlandi</Button>}
                           </div>
                         )}

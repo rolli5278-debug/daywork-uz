@@ -17,7 +17,7 @@ import { fmtDate } from "@/components/mardikor/ReviewList";
 import { cn } from "@/lib/utils";
 
 export default function Yordam() {
-  useHead("Yordam markazi — Daywork.uz", "Ko‘p beriladigan savollar va administratorga murojaat.");
+  useHead("Yordam markazi — Daywork", "Ko‘p beriladigan savollar va administratorga murojaat.");
   const nav = useNavigate();
   const { hash } = useLocation();
   const [p, setP] = useState<User | null>(null);

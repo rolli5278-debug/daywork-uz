@@ -8,7 +8,7 @@ import { formatSum, store, type User } from "@/lib/mardikor";
 
 
 export default function Rol() {
-  useHead("Rolni tanlang — Daywork.uz", "Ish qoldirmoqchimisiz yoki ish qidiryapsizmi? Rolni tanlang.");
+  useHead("Rolni tanlang — Daywork", "Ish qoldirmoqchimisiz yoki ish qidiryapsizmi? Rolni tanlang.");
   const nav = useNavigate();
   const [p, setP] = useState<User | null>(null);
   useEffect(() => { const x = store.profile(); if (!x) nav("/kirish"); else setP(x); }, [nav]);

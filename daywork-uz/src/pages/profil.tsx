@@ -21,7 +21,7 @@ import { changePassword, passwordIssues } from "@/lib/auth";
 import { statsFor } from "@/lib/reviews";
 
 export default function Profil() {
-  useHead("Profil va xavfsizlik — Daywork.uz", "Shaxsiy ma’lumotlar va parolni o‘zgartirish.");
+  useHead("Profil va xavfsizlik — Daywork", "Shaxsiy ma’lumotlar va parolni o‘zgartirish.");
   const nav = useNavigate();
   const loc = useLocation();
   const prefill = (loc.state as { faqPrefill?: { question: string; answer: string } } | null)?.faqPrefill;

@@ -13,7 +13,7 @@ export type MAcceptance = {
   id: string; jobId: string; workerId: string; workerName: string; workerPhone: string;
   workerLocation?: GeoPoint; status: "active" | "done" | "cancelled";
   employerDone: boolean; workerDone: boolean; cancelledBy?: "employer" | "worker"; cancelledAt?: number; at: number;
-  /** 1% platform fee, computed by the server when the worker accepted (0 for older acceptances). */
+  /** Fixed platform fee (2000 so'm), decided by the server when the worker accepted (0 for older acceptances). */
   fee: number; feeRefunded: boolean;
   /** The other side's live location (only while the job is active and they share it). */
   otherLive: LivePoint | null;
@@ -55,10 +55,10 @@ function authFields() {
   const p = store.profile();
   if (!p) throw new MarketError("unauthorized");
   // Email-only accounts have no phone, so the email is their contact.
-  return { uid: p.id, secret: deviceSecret(p.id), profile: { name: p.name, phone: p.phone || p.email || "" } };
+  return { uid: p.id, secret: deviceSecret(p.id), profile: { name: p.name, phone: p.phone || p.email || "", region: p.region, district: p.district } };
 }
 
-async function call<T>(action: string, extra: Record<string, unknown> = {}, withAuth = true): Promise<T> {
+export async function call<T>(action: string, extra: Record<string, unknown> = {}, withAuth = true): Promise<T> {
   let res: Response;
   try {
     res = await fetch(URL, {
@@ -105,7 +105,7 @@ export const market = {
 };
 
 /**
- * Platform fee bookkeeping. The server decides the fee (1% of the job's pay) and whether it is
+ * Platform fee bookkeeping. The server decides the fee (a fixed 2000 so'm per accepted worker) and whether it is
  * refunded (only when the employer cancels). The worker's balance lives on the worker's phone,
  * so this runs there: it takes each fee once, and gives it back once. Safe to call repeatedly.
  * Returns the net change of the balance (0 if nothing happened).
@@ -124,7 +124,7 @@ export function syncFees(items: FeeItem[]): number {
       led.charged.push(a.id);
       if (a.feeRefunded) { led.refunded.push(a.id); continue; } // cancelled and refunded before we ever saw it: net zero
       delta -= a.fee;
-      txStore.add({ kind: "commission", amount: -a.fee, note: `1% xizmat haqi: ${a.job.title}` });
+      txStore.add({ kind: "commission", amount: -a.fee, note: `Xizmat haqi (qabul): ${a.job.title}` });
     }
     if (a.feeRefunded && !led.refunded.includes(a.id)) {
       led.refunded.push(a.id);

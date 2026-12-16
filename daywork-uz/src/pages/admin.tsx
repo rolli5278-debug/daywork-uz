@@ -25,7 +25,7 @@ const STATUS: Record<ComplaintStatus, { t: string; cls: string }> = {
 };
 
 export default function Admin() {
-  useHead("Admin panel — Daywork.uz", "Foydalanuvchilar, shikoyatlar va izohlarni boshqarish.");
+  useHead("Admin panel — Daywork", "Foydalanuvchilar, shikoyatlar va izohlarni boshqarish.");
   const nav = useNavigate();
   const [me, setMe] = useState<User | null>(null);
   const [tick, setTick] = useState(0);

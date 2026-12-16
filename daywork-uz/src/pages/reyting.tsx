@@ -29,7 +29,7 @@ function Board({ rows, empty }: { rows: RankRow[]; empty: string }) {
 }
 
 export default function Reyting() {
-  useHead("Ommaviy reyting — Daywork.uz", "Ishchilar va ish beruvchilarning ochiq reytingi va izohlari.");
+  useHead("Ommaviy reyting — Daywork", "Ishchilar va ish beruvchilarning ochiq reytingi va izohlari.");
   const workers = useMemo(() => leaderboard("worker"), []);
   const employers = useMemo(() => leaderboard("employer"), []);
   const latest = useMemo(() => reviewStore.publicAll().sort((a, b) => b.at - a.at).slice(0, 10), []);

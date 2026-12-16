@@ -9,7 +9,7 @@ import { REFERRAL_BONUS, TOPUP_AMOUNTS, formatSum, isBalanceBlocked, referralErr
 
 
 export default function Balance() {
-  useHead("Balans va referal — Daywork.uz", "Balansingiz, komissiya tarixi, balansni to‘ldirish va referal bonusi.");
+  useHead("Balans va referal — Daywork", "Balansingiz, komissiya tarixi, balansni to‘ldirish va referal bonusi.");
   const [p, setP] = useState<Profile | null>(null);
   const [tx, setTx] = useState<Tx[]>([]);
   const [code, setCode] = useState("");

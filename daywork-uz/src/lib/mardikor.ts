@@ -1,7 +1,8 @@
 // Core Mardikor rules + demo data (frontend prototype, stored in the browser).
 export const MIN_AGE = 18;
 export const MAX_AGE = 40;
-export const COMMISSION_RATE = 0.01;
+/** Fixed fee (so'm) charged to a worker for every accepted job. The server is the source of truth (dw_settings.accept_fee). */
+export const ACCEPT_FEE = 2000;
 export const MAX_ACTIVE_JOBS = 5;
 export const TRUSTED_THRESHOLD = 10;
 export const REFERRAL_BONUS = 5000;
@@ -16,7 +17,7 @@ export const isAllowedAge = (birth: Date, today = new Date()) => {
   const a = ageOn(birth, today);
   return a >= MIN_AGE && a <= MAX_AGE;
 };
-export const commissionFor = (pay: number) => Math.round(pay * COMMISSION_RATE);
+export const commissionFor = (_pay?: number) => ACCEPT_FEE;
 export const isValidUzPhone = (digits: string) => /^\d{9}$/.test(digits);
 export const formatSum = (n: number) => n.toLocaleString("ru-RU").replace(/,/g, " ") + " so‘m";
 
@@ -117,8 +118,8 @@ export const users = {
 };
 export const session = {
   get: () => read<string | null>("mk_session", null),
-  set: (id: string) => write("mk_session", id),
-  clear: () => localStorage.removeItem("mk_session"),
+  set: (id: string) => { write("mk_session", id); window.dispatchEvent(new Event("mk-profile-changed")); },
+  clear: () => { localStorage.removeItem("mk_session"); window.dispatchEvent(new Event("mk-profile-changed")); },
 };
 /** Stable ID for a job's employer (seed jobs have no registered employer account). */
 export const employerIdFor = (job: Job) => job.employerId ?? "EMP-" + job.id;
@@ -190,7 +191,7 @@ export const txStore = {
 };
 /** Worker with negative balance cannot accept new jobs. */
 export const isBalanceBlocked = (p: { balance: number }) => p.balance < 0;
-/** The 1% fee is charged when accepting, so the balance must cover it. */
+/** The 2000 so'm fee is charged when accepting, so the balance must cover it. */
 export const feeShortfall = (p: { balance: number }, job: { pay: number }) => Math.max(0, commissionFor(job.pay) - p.balance);
 /** Referral code is valid if it looks like a user ID and is not your own. */
 export const referralError = (code: string, ownId: string, used: boolean): string | null => {

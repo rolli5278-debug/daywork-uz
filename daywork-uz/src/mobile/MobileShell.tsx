@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ClipboardList, Home, LifeBuoy, Plus, Search, UserRound, Wallet, WifiOff } from "lucide-react";
+import { ArrowLeft, Bell, ClipboardList, Home, LifeBuoy, MessageCircle, Plus, Search, UserRound, WifiOff } from "lucide-react";
+import { LogoMark } from "@/components/mardikor/Logo";
+import { useNotify } from "@/lib/notify";
 import { AppBarSlot } from "./AppBar";
 import { App, haptic, hideSplash, toastShort } from "./native";
 import { isNative } from "./env";
 
-const ROOTS = ["/", "/zayavkalar", "/mening", "/balans", "/profil"];
+const ROOTS = ["/", "/zayavkalar", "/mening", "/chat", "/profil"];
 const TITLES: [RegExp, string][] = [
-  [/^\/zayavkalar$/, "Zayavkalar"], [/^\/mening$/, "Mening ishlarim"], [/^\/balans$/, "Balans"], [/^\/profil$/, "Profil"],
+  [/^\/zayavkalar$/, "Zayavkalar"], [/^\/chat$/, "Chatlar"], [/^\/chat\//, "Chat"], [/^\/bildirishnomalar$/, "Bildirishnomalar"], [/^\/mening$/, "Mening ishlarim"], [/^\/balans$/, "Balans"], [/^\/profil$/, "Profil"],
   [/^\/zayavka-yangi$/, "Yangi zayavka"], [/^\/kirish$/, "Kirish"], [/^\/rol$/, "Rolni tanlang"], [/^\/reyting$/, "Reyting"],
   [/^\/yordam$/, "Yordam"], [/^\/yordam\//, "Murojaat"], [/^\/u\//, "Foydalanuvchi"], [/^\/maxfiylik$/, "Maxfiylik siyosati"], [/^\/admin$/, "Admin"],
 ];
@@ -15,7 +17,7 @@ const NAV = [
   { to: "/", label: "Bosh", Icon: Home },
   { to: "/zayavkalar", label: "Zayavkalar", Icon: Search },
   { to: "/mening", label: "Ishlarim", Icon: ClipboardList },
-  { to: "/balans", label: "Balans", Icon: Wallet },
+  { to: "/chat", label: "Chat", Icon: MessageCircle },
   { to: "/profil", label: "Profil", Icon: UserRound },
 ];
 
@@ -35,8 +37,9 @@ export default function MobileShell() {
   const nav = useNavigate();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const online = useOnline();
+  const { unread, chatUnread } = useNotify();
   const isRoot = ROOTS.includes(pathname);
-  const title = pathname === "/" ? "" : TITLES.find(([r]) => r.test(pathname))?.[1] ?? "Daywork.uz";
+  const title = pathname === "/" ? "" : TITLES.find(([r]) => r.test(pathname))?.[1] ?? "Daywork";
   const showFab = pathname === "/zayavkalar" || pathname === "/mening";
   const pathRef = useRef(pathname); pathRef.current = pathname;
 
@@ -63,7 +66,7 @@ export default function MobileShell() {
           {isRoot ? (
             pathname === "/" ? (
               <Link to="/" className="flex items-center gap-2 pl-2 font-display text-lg font-bold">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-accent-foreground">D</span>Daywork<span className="opacity-70">.uz</span>
+                <LogoMark size={32} />Daywork
               </Link>
             ) : <h1 className="pl-3 text-xl font-semibold">{title}</h1>
           ) : (
@@ -76,6 +79,10 @@ export default function MobileShell() {
           )}
           <div className="ml-auto flex items-center">
             <div ref={setSlot} className="flex items-center" />
+            <Link to="/bildirishnomalar" aria-label="Bildirishnomalar" onClick={() => haptic()} className="relative grid h-12 w-12 place-items-center rounded-full active:bg-white/15">
+              <Bell className="h-5 w-5" />
+              {unread > 0 && <span className="absolute right-2 top-2 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-accent-foreground">{unread > 99 ? "99+" : unread}</span>}
+            </Link>
             <Link to="/yordam" aria-label="Yordam" className="grid h-12 w-12 place-items-center rounded-full active:bg-white/15"><LifeBuoy className="h-5 w-5" /></Link>
           </div>
         </div>
@@ -112,7 +119,9 @@ export default function MobileShell() {
                   {({ isActive }) => (
                     <>
                       <span className={"grid h-8 w-16 place-items-center rounded-full transition-colors " + (isActive ? "bg-primary/15 text-primary" : "text-muted-foreground group-active:bg-muted")}>
-                        <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
+                        <span className="relative"><Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.4 : 2} />
+                          {to === "/chat" && chatUnread > 0 && <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-accent-foreground">{chatUnread > 99 ? "99+" : chatUnread}</span>}
+                        </span>
                       </span>
                       <span className={"text-[11px] leading-none " + (isActive ? "font-bold text-primary" : "font-medium text-muted-foreground")}>{label}</span>
                     </>

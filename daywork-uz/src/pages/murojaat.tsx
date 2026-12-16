@@ -22,7 +22,7 @@ export default function Murojaat() {
   const [text, setText] = useState("");
   const [loaded, setLoaded] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useHead(t ? `#${t.number} ${t.subject} — Daywork.uz` : "Murojaat — Daywork.uz", "Administrator bilan yozishma.");
+  useHead(t ? `#${t.number} ${t.subject} — Daywork` : "Murojaat — Daywork", "Administrator bilan yozishma.");
 
   useEffect(() => {
     const u = store.profile();

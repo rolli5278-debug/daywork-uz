@@ -20,7 +20,7 @@ const Chip = ({ on, children, onClick }: { on?: boolean; children: React.ReactNo
 );
 
 export default function MobileFeed() {
-  useHead("Zayavkalar — Daywork.uz", "Tumaningizdagi faol kunlik ish zayavkalari.");
+  useHead("Zayavkalar — Daywork", "Tumaningizdagi faol kunlik ish zayavkalari.");
   const nav = useNavigate();
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [q, setQ] = useState("");
@@ -60,7 +60,7 @@ export default function MobileFeed() {
     if (isBalanceBlocked(p)) { toast.error("Balansingiz manfiy. Avval balansni to‘ldiring."); return; }
     const fee = commissionFor(sel.pay), short = feeShortfall(p, sel);
     if (short > 0) {
-      toast.error(`Balansda kamida ${formatSum(fee)} bo‘lishi kerak (1% xizmat haqi). Yetmayapti: ${formatSum(short)}.`, { action: { label: "To‘ldirish", onClick: () => nav("/balans") } });
+      toast.error(`Balansda kamida ${formatSum(fee)} bo‘lishi kerak (xizmat haqi). Yetmayapti: ${formatSum(short)}.`, { action: { label: "To‘ldirish", onClick: () => nav("/balans") } });
       return;
     }
     setBusy(true);
@@ -68,9 +68,9 @@ export default function MobileFeed() {
       const r = await market.accept(sel.id, p.location);
       syncFees([{ ...r.acceptance, job: { title: sel.title } }]);
       haptic();
-      toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(r.acceptance.fee)} (1%) yechildi.`, { action: { label: "Ko‘rish", onClick: () => nav("/mening") } });
+      toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(r.acceptance.fee)} yechildi. Chat ochildi.`);
       setSelOpen(false);
-      nav("/mening");
+      nav(`/chat/${r.acceptance.id}`);
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -120,9 +120,9 @@ export default function MobileFeed() {
             <div><p className="text-xs text-muted-foreground">To‘lov (1 ishchi)</p><p className="font-bold">{formatSum(sel.pay)}</p></div>
             <div><p className="text-xs text-muted-foreground">Sana</p><p className="font-bold">{sel.date}</p></div>
             <div><p className="text-xs text-muted-foreground">O‘rinlar</p><p className="font-bold">{sel.taken} / {sel.slots} band</p></div>
-            <div><p className="text-xs text-muted-foreground">Xizmat haqi (1%)</p><p className="font-bold">{formatSum(commissionFor(sel.pay))}</p></div>
+            <div><p className="text-xs text-muted-foreground">Xizmat haqi</p><p className="font-bold">{formatSum(commissionFor(sel.pay))}</p></div>
           </div>
-          <p className="text-xs text-muted-foreground">Qabul qilganingizda 1% xizmat haqi balansingizdan yechiladi, ish beruvchining telefoni va manzili ochiladi. 10 daqiqa ichida bekor qilish mumkin (ish beruvchi bekor qilsa, xizmat haqi qaytariladi).</p>
+          <p className="text-xs text-muted-foreground">Qabul qilganingizda 2 000 so‘m xizmat haqi balansingizdan yechiladi, ish beruvchining telefoni va manzili ochiladi. 10 daqiqa ichida bekor qilish mumkin (ish beruvchi bekor qilsa, xizmat haqi qaytariladi).</p>
           <button onClick={accept} disabled={busy} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 text-base font-bold text-primary-foreground active:scale-[0.98] disabled:opacity-60">
             {busy && <Loader2 className="h-5 w-5 animate-spin" />} Qabul qilish
           </button>

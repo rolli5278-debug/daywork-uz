@@ -52,7 +52,7 @@ function PhoneInput({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 export default function Kirish() {
-  useHead("Kirish va ro‘yxatdan o‘tish — Daywork.uz", "Telefon raqam yoki email orqali Daywork.uz ga kiring.");
+  useHead("Kirish va ro‘yxatdan o‘tish — Daywork", "Telefon raqam yoki email orqali Daywork ga kiring.");
   const nav = useNavigate();
   const [channel, setChannel] = useState<Channel>("phone");
   const [mode, setMode] = useState<Mode>("login");

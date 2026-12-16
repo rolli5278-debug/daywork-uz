@@ -17,6 +17,10 @@ import PublicProfile from "@/pages/foydalanuvchi";
 import Yordam from "@/pages/yordam";
 import Murojaat from "@/pages/murojaat";
 import Maxfiylik from "@/pages/maxfiylik";
+import Chats from "@/pages/chats";
+import Chat from "@/pages/chat";
+import Bildirishnomalar from "@/pages/bildirishnomalar";
+import { NotifyProvider } from "@/lib/notify";
 import { ensureSeedAdmins } from "@/lib/auth";
 import { initUiMode, isMobileUI } from "@/mobile/env";
 import { setupSystemBars } from "@/mobile/native";
@@ -41,6 +45,9 @@ const shared = [
   <Route key="help" path="/yordam" element={<Yordam />} />,
   <Route key="help2" path="/yordam/:id" element={<Murojaat />} />,
   <Route key="priv" path="/maxfiylik" element={<Maxfiylik />} />,
+  <Route key="chats" path="/chat" element={<Chats />} />,
+  <Route key="chat" path="/chat/:id" element={<Chat />} />,
+  <Route key="notif" path="/bildirishnomalar" element={<Bildirishnomalar />} />,
 ];
 
 function NotFound() {
@@ -64,6 +71,7 @@ try { localStorage.removeItem("mk_profile"); } catch { /* storage unavailable */
 ensureSeedAdmins().catch(console.error).finally(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <NotifyProvider>
       {MOBILE ? (
         <Routes>
           <Route element={<MobileShell />}>
@@ -82,6 +90,7 @@ ensureSeedAdmins().catch(console.error).finally(() => createRoot(document.getEle
         </Routes>
       )}
       <Toaster />
+      </NotifyProvider>
     </BrowserRouter>
   </StrictMode>,
 ));
