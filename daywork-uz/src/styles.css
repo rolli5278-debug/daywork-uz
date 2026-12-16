@@ -191,3 +191,6 @@
 .group:hover .dw-logo-anim .dw-w, .dw-logo-anim:hover .dw-w { animation: dw-draw 0.7s ease-out; }
 @keyframes dw-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
+  .dw-logo .dw-sun, .dw-logo .dw-rays { transition: none; }
+  .dw-logo-anim .dw-w, .group:hover .dw-logo-anim .dw-w { animation: none; }
+}
