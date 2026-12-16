@@ -1,6 +1,9 @@
-# Daywork.uz
+# Daywork
 
-Kunlik ish platformasi (frontend prototip): Vite + React 19 + TypeScript + Tailwind CSS v4 + React Router.
+Kunlik ish platformasi: ish beruvchi zayavka joylaydi, ishchi qabul qiladi, ular ichki chatda kelishib oladi.
+
+**Stack:** Vite 7 + React 19 + TypeScript + Tailwind CSS v4 + React Router 7 (frontend, Vercel) ·
+Supabase (Postgres + RLS, Auth, Realtime, Edge Functions) (backend) · Web Push (PWA).
 
 ## Ishga tushirish
 
@@ -9,79 +12,64 @@ npm install
 npm run dev
 ```
 
-Production build: `npm run build` → `dist/` (SPA: hostingda barcha yo‘llarni `index.html` ga yo‘naltiring).
+Production build: `npm run build` → `dist/`. Vercel (`vercel.json`) va Netlify (`netlify.toml`) sozlamalari tayyor.
 
-## Sahifalar
+Supabase manzili va ochiq (publishable) kalit `src/lib/supabase.ts` da standart qiymat sifatida yozilgan;
+boshqa loyihaga ulash uchun `VITE_SUPABASE_URL` va `VITE_SUPABASE_KEY` muhit o‘zgaruvchilarini bering.
 
-| Yo‘l | Sahifa |
+## Asosiy imkoniyatlar
+
+| Imkoniyat | Qanday ishlaydi |
 | --- | --- |
-| `/` | Bosh sahifa |
-| `/kirish` | Kirish (telefon + parol), ro‘yxatdan o‘tish, parolni tiklash |
-| `/rol` | Rol tanlash |
-| `/profil` | Shaxsiy ma’lumotlar va parolni o‘zgartirish |
-| `/zayavkalar` | Zayavkalar lentasi (ish beruvchi reytingi bilan) |
-| `/zayavka-yangi` | Yangi zayavka |
-| `/mening` | Mening ishlarim: yakunlash, baholash, shikoyat |
-| `/balans` | Balans, to‘ldirish (demo), referal |
-| `/reyting` | Ochiq reyting va so‘nggi izohlar |
-| `/u/:id` | Foydalanuvchining ommaviy profili |
-| `/yordam` | Yordam markazi: FAQ (qidiruv, bo‘limlar) va adminga murojaat |
-| `/yordam/:id` | Murojaat yozishmasi (muallif va adminlar uchun) |
-| `/admin` | Admin panel (faqat adminlar) |
+| Ro‘yxat / kirish | Telefon + tasdiqlash kodi (Telegram bot @DayWork_notify_bot, yoki Eskiz.uz SMS) + parol. 5 xato → 15 daqiqa qulf. Parol tekshiruvi serverda (`dw-auth`). |
+| Zayavkalar | Ish beruvchi bepul joylaydi (bir vaqtda ko‘pi bilan 5 ta ochiq). Lenta viloyat/tuman bo‘yicha. |
+| Qabul + chat | “Qabul qilish” bosilganda ishchi balansidan **2 000 so‘m** yechiladi va ish beruvchi bilan chat ochiladi (real vaqtda). Bir e’londa bir nechta ishchi bo‘lsa, har biridan alohida yechiladi. |
+| Bildirishnomalar | Yangi ish (o‘z tumani/viloyati), qabul, chat xabari, murojaat javobi — ilova ichida (qo‘ng‘iroqcha) va telefonga push. |
+| Ilova (PWA) | Nomi **Daywork**, D + W (quyosh chiqishi) logotipi. Telefonda “Ekranga qo‘shish” orqali o‘rnatiladi. |
+| Yakunlash, baho, shikoyat | Ikkala tomon tasdiqlagach baho/izoh qoldiriladi; shikoyatni admin ko‘radi. |
+| Support va FAQ | Adminga murojaat (tiket), admin profilida FAQ yaratish va ulashish. |
+| Admin panel | Statistika, foydalanuvchilar (bloklash, admin qilish, qulfni olish, vaqtinchalik parol, **balansni to‘ldirish**), shikoyatlar, izohlar, murojaatlar. |
 
-## Demo hisoblar
+## Server (Supabase)
 
-Birinchi ishga tushishda ikkita admin yaratiladi. Standart parol bilan kirgach, **avval parolni o‘zgartirish majburiy**:
+- `supabase/migrations/` — `dw_` jadvallar, RLS siyosatlari va `dw_*` funksiyalar (barcha pul va holat o‘zgarishlari server funksiyalari ichida, tranzaksiya bilan).
+- `supabase/functions/dw-auth` — tasdiqlash kodi, ro‘yxat, kirish, parolni tiklash/o‘zgartirish.
+  Kod yetkazish tartibi: raqam Telegram botga ulangan bo‘lsa → Telegram; aks holda Eskiz SMS (sozlangan bo‘lsa);
+  ikkalasi ham bo‘lmasa foydalanuvchiga botni ulash so‘raladi.
+- `supabase/functions/telegram-webhook` — bot: foydalanuvchi o‘z kontaktini yuborganda raqamni chat bilan bog‘laydi (`telegram_links`)
+  va birinchi kodni yuboradi (`otp_codes`; `dw-auth` bu kodni ham qabul qiladi). `send-otp` / `verify-otp` — eski prototip funksiyalari, yangi sayt ishlatmaydi.
+- `supabase/functions/dw-push` — navbatdagi bildirishnomalarni Web Push orqali yuboradi.
 
-| Rol | Telefon | Standart parol |
-| --- | --- | --- |
-| Bosh administrator | `+998 99 000 00 01` | `Admin2026!` |
-| Moderator | `+998 99 000 00 02` | `Admin2026!` |
+### Ishga tushirishdan oldin sozlash
 
-## Xavfsizlik
+1. **Kod yuborish:** Supabase → Edge Functions → Secrets: Telegram uchun `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`
+   (webhook’ni bir marta o‘rnatish: `.../functions/v1/telegram-webhook?key=<TELEGRAM_WEBHOOK_SECRET>`), ixtiyoriy SMS uchun
+   `ESKIZ_EMAIL`, `ESKIZ_PASSWORD` (`ESKIZ_FROM`, `ESKIZ_TEXT`).
+2. **Demo SMS rejimini o‘chirish** (yoqilgan bo‘lsa har qanday raqam `1234` kodi bilan ro‘yxatdan o‘tadi):
+   ```sql
+   update dw_settings set value = 'false' where key = 'sms_demo';
+   ```
+3. **Birinchi admin:** saytda oddiy ro‘yxatdan o‘ting, so‘ng SQL editor’da:
+   ```sql
+   update dw_profiles set role = 'admin', admin_title = 'Bosh administrator' where phone = '+998XXXXXXXXX';
+   ```
+4. **Push kalitlari (VAPID)** `dw_settings` jadvalida (`vapid_public`, `vapid_private`, `vapid_subject`). Maxfiy kalit gitda saqlanmaydi.
 
-- Parollar PBKDF2-SHA256 (600 000 iteratsiya, har bir foydalanuvchiga tasodifiy salt) bilan xeshlanadi. Parolning o‘zi saqlanmaydi.
-- Parol talablari: kamida 8 belgi, harf va raqam, juda oddiy parollar va telefon raqam taqiqlangan.
-- 5 marta xato parol → hisob 15 daqiqaga qulflanadi. Admin bloklashi, qulfni olishi va vaqtinchalik parol berishi mumkin.
-- **Muhim:** bu hali backendsiz prototip. Barcha ma’lumotlar (hisoblar, xeshlar, rollar) brauzerning `localStorage`ida turadi —
-  brauzerga kira oladigan odam ularni o‘zgartirishi mumkin (masalan, o‘zini admin qilib qo‘yishi). Haqiqiy foydalanish uchun
-  hisoblar, parol tekshiruvi, rollar va urinishlar cheklovi serverga ko‘chirilishi kerak.
+### Sozlamalar (`dw_settings`)
 
-## Support tizimi va FAQ
+`accept_fee` (2000), `referral_bonus` (5000), `max_open_jobs` (5), `sms_demo`.
 
-- **Murojaat:** tizimga kirgan foydalanuvchi bo‘lim, mavzu va xabar bilan adminga yozadi (bir vaqtda ko‘pi bilan 3 ta ochiq murojaat).
-  Admin javobi kelganda sarlavhadagi “Yordam” belgisida son chiqadi. Foydalanuvchi javob yozishi yoki murojaatni yopishi mumkin.
-- **Admin:** Admin panel → “Murojaatlar”: filtrlar (javob kutmoqda / javob berilgan / yopilgan / menga biriktirilgan),
-  javob berish, o‘ziga biriktirish, yopish va qayta ochish. Yangi murojaatlar sarlavhadagi “Admin” belgisida ko‘rinadi.
-- **FAQ:** admin o‘z profilida (`/profil#faq`) savol-javob yaratadi. Yangi savol avval **qoralama** bo‘ladi,
-  “Tizimga ulashish” bosilgach `/yordam` da hammaga ko‘rinadi. Tahrirlash, tartibini o‘zgartirish, ulashishni bekor qilish,
-  o‘chirish va savol havolasini (`/yordam#<id>`) nusxalash mumkin. Murojaat sahifasidagi “FAQ’ga aylantirish” tugmasi
-  shu yozishmadan tayyor qoralama ochadi.
+## To‘lov
 
-## Telegram orqali tasdiqlash kodi (OTP)
+Click/Payme avtomatik to‘lovi hali ulanmagan (merchant shartnomasi kerak). Hozircha foydalanuvchi “To‘lov va balans”
+bo‘limida murojaat yuboradi, admin to‘lovni qabul qilgach Admin panel → Foydalanuvchilar → 💳 orqali balansni to‘ldiradi.
 
-Ro‘yxatdan o‘tish va "parolni unutdim" bosqichidagi tasdiqlash kodi endi SMS emas, **Telegram bot** orqali keladi. Bu
-haqiqiy backend talab qiladi, shuning uchun bu qism (localStorage'dan farqli o‘laroq) Supabase'da ishlaydi:
+## Push xabarlar haqida
 
-- **Jadvallar** (`dayworkuz` Supabase loyihasida): `telegram_links` (telefon ↔ Telegram chat), `otp_codes` (xeshlangan
-  kodlar, muddati, urinishlar soni). Ikkalasida ham RLS yoqilgan va policy yo‘q — ularga faqat quyidagi Edge
-  Function'lar (service role orqali) tega oladi, frontend ularga to‘g‘ridan-to‘g‘ri kira olmaydi.
-- **Edge Function'lar**: `telegram-webhook` (botga kelgan `/start` va "📱 raqamni yuborish" xabarlarini qabul qiladi,
-  telefonni Telegram'ning o‘zi tasdiqlagan chat bilan bog‘laydi va birinchi kodni yuboradi), `send-otp` (allaqachon
-  bog‘langan raqamga yangi kod yuboradi), `verify-otp` (kodni tekshiradi, 5 marta xato kirsa bloklaydi).
-- **Oqim**: foydalanuvchi "Kod yuborish"ni bosadi → agar bu raqam birinchi marta bo‘lsa, Telegram botini ochib
-  o‘z raqamini yuborishi so‘raladi (tugma orqali, qo‘lda yozilmaydi) → kod avtomatik Telegramga keladi → foydalanuvchi
-  kodni ilovaga kiritadi. Keyingi safar (parolni tiklashda) raqam allaqachon bog‘langani uchun kod darhol yuboriladi.
+- Android/Chrome, kompyuter brauzerlari: saytda “Bildirishnomalarni yoqish”.
+- iPhone/iPad: faqat ilova ekranga qo‘shilgandan keyin (Safari → Ulashish → “Ekranga qo‘shish”), iOS 16.4 va yangi versiyalarda.
 
-### Sozlash (bir martalik)
+## Telegram bot
 
-1. Supabase dashboard → `dayworkuz` loyihasi → Edge Functions → Secrets bo‘limida ikkita qiymatni kiriting:
-   - `TELEGRAM_BOT_TOKEN` — BotFather bergan token (`@DayWork_notify_bot`)
-   - `TELEGRAM_WEBHOOK_SECRET` — tasodifiy maxfiy satr (botdan kelgan so‘rovlarni tasdiqlash uchun)
-2. `telegram-webhook` funksiyasining URL'ini `?key=<TELEGRAM_WEBHOOK_SECRET>` bilan bir marta brauzerda oching —
-   shu orqali Telegram'ga "yangilanishlarni shu yerga yubor" deb aytiladi.
-3. Hosting (Netlify): qo'shimcha sozlash shart emas. `netlify.toml` build buyrug'i, `dist` papkasi,
-   `VITE_TELEGRAM_BOT` va SPA yo'naltirishni o'zi belgilaydi. Bot nomi kodda ham standart qiymat sifatida
-   yozilgan (`src/lib/telegram.ts`), shuning uchun "Telegram botga o'tish" tugmalari doim
-   `https://t.me/DayWork_notify_bot` ga olib boradi. Qo'lda joylash uchun: `npm run build`, keyin `dist`
-   papkasini zip qilib Netlify'ga yuklang.
+Tugmalar standart holatda `https://t.me/DayWork_notify_bot` ni ochadi (`src/lib/telegram.ts`). Boshqa bot uchun
+`VITE_TELEGRAM_BOT=bot_nomi`, demo oynaga qaytish uchun `VITE_TELEGRAM_BOT=off`.

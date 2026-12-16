@@ -1,26 +1,34 @@
 import { useHead } from "@/lib/head";
 import { Link, useParams } from "react-router-dom";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, BadgeCheck, Briefcase, HardHat, ShieldCheck } from "lucide-react";
-import { AppHeader } from "@/components/mardikor/AppHeader";
+import { AppHeader, PageLoader } from "@/components/mardikor/AppHeader";
 import { RatingLabel, Stars } from "@/components/mardikor/Stars";
 import { ReviewList } from "@/components/mardikor/ReviewList";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SEED_JOBS, TRUSTED_THRESHOLD, employerIdFor, store, users } from "@/lib/mardikor";
-import { fmtAvg, reviewStore, statsFor } from "@/lib/reviews";
+import { emptyStats, fmtAvg, publicReviews, statsFor, type ReviewView, type Stats } from "@/lib/reviews";
+import { people, type Person } from "@/lib/supabase";
+
+const TRUSTED_THRESHOLD = 10;
 
 /** Public profile: rating, reviews, trust badge. Never shows phone numbers. */
 export default function PublicProfile() {
   const { id = "" } = useParams();
-  const u = users.byId(id);
-  const reviews = useMemo(() => reviewStore.publicAll().filter((r) => r.toId === id).sort((a, b) => b.at - a.at), [id]);
-  const seedEmployer = SEED_JOBS.find((j) => employerIdFor(j) === id)?.employer;
-  const name = u?.name ?? seedEmployer ?? reviews[0]?.toName ?? store.acceptances().find((a) => a.workerId === id)?.workerName;
-  useHead(`${name ?? "Foydalanuvchi"} — Daywork.uz`, "Ommaviy profil: reyting va izohlar.");
-  const s = statsFor(id);
+  const [u, setU] = useState<Person | null | undefined>(undefined);
+  const [reviews, setReviews] = useState<ReviewView[]>([]);
+  const [s, setS] = useState<Stats>(emptyStats(id));
+  useEffect(() => {
+    setU(undefined);
+    Promise.all([people([id]), statsFor([id]), publicReviews({ targetId: id, limit: 100 })])
+      .then(([p, st, rv]) => { setU(p[id] ?? null); setS(st[id] ?? emptyStats(id)); setReviews(rv); })
+      .catch(() => setU(null));
+  }, [id]);
+  const name = u?.name;
+  useHead(`${name ?? "Foydalanuvchi"} — Daywork`, "Ommaviy profil: reyting va izohlar.");
 
-  if (!name || u?.blocked) return (
+  if (u === undefined) return <PageLoader />;
+  if (!u || !name || u.blocked) return (
     <div className="min-h-screen"><AppHeader />
       <main className="mx-auto max-w-md px-4 py-20 text-center">
         <h1 className="text-2xl font-bold">Profil topilmadi</h1>
@@ -30,9 +38,9 @@ export default function PublicProfile() {
     </div>
   );
 
-  const trusted = (u?.completed ?? 0) >= TRUSTED_THRESHOLD;
-  const asWorker = reviews.filter((r) => r.toRole === "worker");
-  const asEmployer = reviews.filter((r) => r.toRole === "employer");
+  const trusted = u.completed >= TRUSTED_THRESHOLD;
+  const asWorker = reviews.filter((r) => r.target_role === "worker");
+  const asEmployer = reviews.filter((r) => r.target_role === "employer");
 
   return (
     <div className="min-h-screen">
@@ -45,13 +53,12 @@ export default function PublicProfile() {
               <div>
                 <h1 className="text-2xl font-bold">{name}</h1>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  <span>ID: {id}</span>
-                  {u && <span>· {u.district}, {u.region}</span>}
+                  <span>ID: {u.code}</span>
+                  <span>· {u.district}, {u.region}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {u?.role === "admin" && <Badge className="gap-1"><ShieldCheck className="h-3.5 w-3.5" />{u.adminTitle ?? "Administrator"}</Badge>}
+                  {u.role === "admin" && <Badge className="gap-1"><ShieldCheck className="h-3.5 w-3.5" />{u.admin_title ?? "Administrator"}</Badge>}
                   {trusted && <Badge className="gap-1 bg-success text-white hover:bg-success"><BadgeCheck className="h-3.5 w-3.5" />Ishonchli</Badge>}
-                  {!u && <Badge variant="secondary">Demo profil</Badge>}
                 </div>
               </div>
             </div>
@@ -62,14 +69,14 @@ export default function PublicProfile() {
             </div>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-muted p-3 text-sm"><HardHat className="mb-1 h-4 w-4 text-primary" />Ishchi sifatida<br /><RatingLabel avg={s.asWorker.avg} count={s.asWorker.count} /></div>
-            <div className="rounded-xl bg-muted p-3 text-sm"><Briefcase className="mb-1 h-4 w-4 text-primary" />Ish beruvchi sifatida<br /><RatingLabel avg={s.asEmployer.avg} count={s.asEmployer.count} /></div>
+            <div className="rounded-xl bg-muted p-3 text-sm"><HardHat className="mb-1 h-4 w-4 text-primary" />Ishchi sifatida<br /><RatingLabel avg={s.worker_avg} count={s.worker_count} /></div>
+            <div className="rounded-xl bg-muted p-3 text-sm"><Briefcase className="mb-1 h-4 w-4 text-primary" />Ish beruvchi sifatida<br /><RatingLabel avg={s.employer_avg} count={s.employer_count} /></div>
             <div className="rounded-xl bg-muted p-3 text-sm">
-              <AlertTriangle className={`mb-1 h-4 w-4 ${s.confirmedComplaints ? "text-destructive" : "text-primary"}`} />Tasdiqlangan shikoyatlar<br />
-              <b className={s.confirmedComplaints ? "text-destructive" : ""}>{s.confirmedComplaints}</b>
+              <AlertTriangle className={`mb-1 h-4 w-4 ${s.confirmed_complaints ? "text-destructive" : "text-primary"}`} />Tasdiqlangan shikoyatlar<br />
+              <b className={s.confirmed_complaints ? "text-destructive" : ""}>{s.confirmed_complaints}</b>
             </div>
           </div>
-          {u && <p className="mt-4 text-sm text-muted-foreground">Yakunlangan ishlar: <b className="text-foreground">{u.completed}</b>{!trusted && ` · “Ishonchli” belgisi ${TRUSTED_THRESHOLD} ta ishdan keyin`}</p>}
+          <p className="mt-4 text-sm text-muted-foreground">Yakunlangan ishlar: <b className="text-foreground">{u.completed}</b>{!trusted && ` · “Ishonchli” belgisi ${TRUSTED_THRESHOLD} ta ishdan keyin`}</p>
         </section>
 
         <Tabs defaultValue={asEmployer.length > asWorker.length ? "employer" : "worker"} className="mt-8">

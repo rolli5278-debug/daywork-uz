@@ -24,7 +24,7 @@ export function TelegramButton({ variant = "full", start, className }: { variant
         <DialogContent>
           <DialogHeader>
             <div className="mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-telegram text-white"><Send className="h-6 w-6" /></div>
-            <DialogTitle>Daywork.uz Telegram boti</DialogTitle>
+            <DialogTitle>Daywork Telegram boti</DialogTitle>
             <DialogDescription>Demo rejim: bot hali ulanmagan. Ishga tushgach, shu tugma to‘g‘ridan-to‘g‘ri botni ochadi.</DialogDescription>
           </DialogHeader>
           <ul className="space-y-3 text-sm">

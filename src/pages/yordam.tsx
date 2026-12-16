@@ -1,6 +1,6 @@
 import { useHead } from "@/lib/head";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, LifeBuoy, Link2, MessageSquarePlus, Search } from "lucide-react";
 import { AppHeader } from "@/components/mardikor/AppHeader";
@@ -11,24 +11,35 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { store, type User } from "@/lib/mardikor";
-import { MAX_MESSAGE, MAX_OPEN_TICKETS, TICKET_CATEGORIES, faq, faqLink, tickets, type Ticket } from "@/lib/support";
-import { fmtDate } from "@/components/mardikor/ReviewList";
+import { fmtDate } from "@/lib/mardikor";
+import { MAX_MESSAGE, MAX_OPEN_TICKETS, TICKET_CATEGORIES, faqLink, type Faq, type Ticket } from "@/lib/support";
+import { useSession } from "@/lib/session";
+import { q as query, rpc, sb } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export default function Yordam() {
-  useHead("Yordam markazi — Daywork.uz", "Ko‘p beriladigan savollar va administratorga murojaat.");
+  useHead("Yordam markazi — Daywork", "Ko‘p beriladigan savollar va administratorga murojaat.");
   const nav = useNavigate();
   const { hash } = useLocation();
-  const [p, setP] = useState<User | null>(null);
+  const { user: p, reloadCounts } = useSession();
+  const [params] = useSearchParams();
   const [mine, setMine] = useState<Ticket[]>([]);
+  const [items, setItems] = useState<Faq[]>([]);
+  const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [f, setF] = useState({ category: "", subject: "", text: "" });
-  const items = useMemo(() => faq.published(), []);
+  const [f, setF] = useState(() => {
+    const c = params.get("category") ?? "";
+    return { category: TICKET_CATEGORIES.includes(c) ? c : "", subject: c === "To‘lov va balans" ? "Balansni to‘ldirish" : "", text: "" };
+  });
 
-  useEffect(() => { const x = store.profile(); setP(x); if (x) setMine(tickets.mine(x.id)); }, []);
+  useEffect(() => {
+    query(sb.from("dw_faq").select("*").eq("status", "published").order("position").order("created_at")).then((r) => setItems(r as Faq[])).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (p) query(sb.from("dw_tickets").select("*").eq("user_id", p.id).order("updated_at", { ascending: false })).then((r) => setMine(r as Ticket[])).catch(() => {});
+  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Shared FAQ link (/yordam#<id>): open and scroll to that question.
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
@@ -46,12 +57,15 @@ export default function Yordam() {
 
   const copy = (id: string) => navigator.clipboard?.writeText(faqLink(id)).then(() => toast.success("Havola nusxalandi"), () => toast.error("Nusxalab bo‘lmadi"));
 
-  const submit = () => {
+  const submit = async () => {
     if (!p) return;
-    const r = tickets.create(p, f);
-    if (!r.ok) { toast.error(r.error); return; }
-    toast.success(`Murojaat #${r.value.number} yuborildi. Javob shu yerda va sarlavhadagi belgida ko‘rinadi.`);
-    nav(`/yordam/${r.value.id}`);
+    setBusy(true);
+    try {
+      const id = await rpc<string>("dw_ticket_create", { p_category: f.category, p_subject: f.subject, p_text: f.text });
+      toast.success("Murojaat yuborildi. Javob shu yerda va sarlavhadagi belgida ko‘rinadi.");
+      reloadCounts();
+      nav(`/yordam/${id}`);
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
   const openCount = mine.filter((t) => t.status !== "closed").length;
 
@@ -122,7 +136,7 @@ export default function Yordam() {
                     <Textarea id="t-text" rows={5} maxLength={MAX_MESSAGE} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} placeholder="Muammoni batafsil yozing" />
                     <p className="text-right text-xs text-muted-foreground">{f.text.length} / {MAX_MESSAGE}</p>
                   </div>
-                  <Button className="w-full" disabled={!f.category || f.subject.trim().length < 5 || f.text.trim().length < 10} onClick={submit}>Yuborish</Button>
+                  <Button className="w-full" disabled={busy || !f.category || f.subject.trim().length < 5 || f.text.trim().length < 10} onClick={submit}>Yuborish</Button>
                 </div>
               )}
               <div className="mt-5 border-t pt-4 text-center">
@@ -138,10 +152,10 @@ export default function Yordam() {
                   {mine.map((t) => (
                     <li key={t.id}>
                       <Link to={`/yordam/${t.id}`} className="flex items-center gap-3 py-3 text-sm hover:text-primary">
-                        {t.unreadUser && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="Yangi javob" />}
+                        {t.unread_user && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="Yangi javob" />}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">#{t.number} · {t.subject}</span>
-                          <span className="text-xs text-muted-foreground">{fmtDate(t.updatedAt)}</span>
+                          <span className="text-xs text-muted-foreground">{fmtDate(t.updated_at)}</span>
                         </span>
                         <TicketStatusBadge status={t.status} />
                       </Link>

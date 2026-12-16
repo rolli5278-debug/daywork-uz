@@ -6,23 +6,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StarPicker } from "./Stars";
-import { COMPLAINT_REASONS, MAX_COMMENT, complaintStore, reviewStore, type RatedRole } from "@/lib/reviews";
+import { COMPLAINT_REASONS, MAX_COMMENT, type RatedRole } from "@/lib/reviews";
+import { rpc } from "@/lib/supabase";
 
 /** Who is being rated / complained about, in the context of one accepted job. */
-export type Target = {
-  acceptanceId: string; jobId: string; jobTitle: string;
-  fromId: string; fromName: string; toId: string; toName: string; toRole: RatedRole;
-};
+export type Target = { acceptanceId: string; jobTitle: string; toId: string; toName: string; toRole: RatedRole };
 
 export function ReviewDialog({ target, onClose, onDone }: { target: Target | null; onClose: () => void; onDone: () => void }) {
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState("");
-  const submit = () => {
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
     if (!target) return;
-    const err = reviewStore.add({ ...target, stars, comment });
-    if (err) { toast.error(err); return; }
-    toast.success("Rahmat! Bahoyingiz ommaviy profilda ko‘rsatiladi.");
-    setStars(5); setComment(""); onDone();
+    setBusy(true);
+    try {
+      await rpc("dw_add_review", { p_acc: target.acceptanceId, p_stars: stars, p_comment: comment });
+      toast.success("Rahmat! Bahoyingiz ommaviy profilda ko‘rsatiladi.");
+      setStars(5); setComment(""); onDone();
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
@@ -40,7 +41,7 @@ export function ReviewDialog({ target, onClose, onDone }: { target: Target | nul
             <p className="text-right text-xs text-muted-foreground">{comment.length} / {MAX_COMMENT}</p>
           </div>
           <p className="text-xs text-muted-foreground">Baho va izoh hamma ko‘radigan ommaviy profilda chiqadi. Haqoratli izohlarni administrator yashiradi.</p>
-          <Button size="lg" onClick={submit}>Bahoni yuborish</Button>
+          <Button size="lg" disabled={busy} onClick={submit}>Bahoni yuborish</Button>
         </DialogContent>
       )}
     </Dialog>
@@ -50,15 +51,15 @@ export function ReviewDialog({ target, onClose, onDone }: { target: Target | nul
 export function ComplaintDialog({ target, onClose, onDone }: { target: Target | null; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState("");
   const [text, setText] = useState("");
-  const submit = () => {
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
     if (!target) return;
-    const err = complaintStore.add({
-      acceptanceId: target.acceptanceId, jobId: target.jobId, jobTitle: target.jobTitle,
-      fromId: target.fromId, fromName: target.fromName, againstId: target.toId, againstName: target.toName, reason, text,
-    });
-    if (err) { toast.error(err); return; }
-    toast.success("Shikoyat yuborildi. Administrator ko‘rib chiqadi.");
-    setReason(""); setText(""); onDone();
+    setBusy(true);
+    try {
+      await rpc("dw_add_complaint", { p_acc: target.acceptanceId, p_reason: reason, p_text: text });
+      toast.success("Shikoyat yuborildi. Administrator ko‘rib chiqadi.");
+      setReason(""); setText(""); onDone();
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
@@ -80,7 +81,7 @@ export function ComplaintDialog({ target, onClose, onDone }: { target: Target | 
             <p className="text-right text-xs text-muted-foreground">{text.length} / {MAX_COMMENT}</p>
           </div>
           <p className="text-xs text-muted-foreground">Shikoyat ochiq ko‘rsatilmaydi — uni faqat administratorlar ko‘radi. Tasdiqlangan shikoyatlar soni foydalanuvchi profilida chiqadi.</p>
-          <Button size="lg" variant="destructive" disabled={!reason || text.trim().length < 10} onClick={submit}>Shikoyatni yuborish</Button>
+          <Button size="lg" variant="destructive" disabled={busy || !reason || text.trim().length < 10} onClick={submit}>Shikoyatni yuborish</Button>
         </DialogContent>
       )}
     </Dialog>

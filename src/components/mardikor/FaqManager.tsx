@@ -9,40 +9,56 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FAQ_CATEGORIES, faq, faqLink, type Faq } from "@/lib/support";
-import type { User } from "@/lib/mardikor";
+import { FAQ_CATEGORIES, faqLink, type Faq } from "@/lib/support";
+import { people, q, rpc, sb, type Person } from "@/lib/supabase";
+import { useSession } from "@/lib/session";
 
 type Draft = { id?: string; category: string; question: string; answer: string };
 const EMPTY: Draft = { category: "", question: "", answer: "" };
 
 /** Admin-only FAQ editor shown on the admin's profile page. */
-export function FaqManager({ admin, prefill }: { admin: User; prefill?: { question: string; answer: string } }) {
-  const [list, setList] = useState<Faq[]>(() => faq.all());
+export function FaqManager({ prefill }: { prefill?: { question: string; answer: string } }) {
+  const { user } = useSession();
+  const [list, setList] = useState<Faq[]>([]);
+  const [authors, setAuthors] = useState<Record<string, Person>>({});
   const [edit, setEdit] = useState<Draft | null>(null);
   const [del, setDel] = useState<Faq | null>(null);
   const [filter, setFilter] = useState<"all" | "draft" | "published" | "mine">("all");
-  const reload = () => setList(faq.all());
+  const [busy, setBusy] = useState(false);
+  const reload = async () => {
+    try {
+      const rows = (await q(sb.from("dw_faq").select("*").order("position").order("created_at"))) as Faq[];
+      setList(rows);
+      setAuthors(await people(rows.map((f) => f.author_id ?? "")));
+    } catch (e) { toast.error((e as Error).message); }
+  };
+  useEffect(() => { reload(); }, []);
+  const act = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
+    try { await fn(); if (ok) toast.success(ok); await reload(); return true; }
+    catch (e) { toast.error((e as Error).message); return false; }
+    finally { setBusy(false); }
+  };
 
   // Opened from a support ticket ("FAQ’ga aylantirish"): start a new draft from it.
   useEffect(() => { if (prefill) setEdit({ ...EMPTY, category: "Umumiy", ...prefill }); }, [prefill]);
 
-  const save = (andPublish: boolean) => {
+  const save = async (andPublish: boolean) => {
     if (!edit) return;
-    const r = faq.upsert(admin, edit);
-    if (!r.ok) { toast.error(r.error); return; }
-    if (andPublish) faq.setStatus(admin, r.value.id, "published");
-    toast.success(andPublish ? "Saqlandi va tizimga ulashildi" : edit.id ? "O‘zgarishlar saqlandi" : "Qoralama saqlandi");
-    setEdit(null); reload();
+    const ok = await act(async () => {
+      const id = await rpc<string>("dw_faq_upsert", { p_id: edit.id ?? null, p_category: edit.category, p_question: edit.question, p_answer: edit.answer });
+      if (andPublish) await rpc("dw_faq_status", { p_id: id, p_status: "published" });
+    }, andPublish ? "Saqlandi va tizimga ulashildi" : edit.id ? "O‘zgarishlar saqlandi" : "Qoralama saqlandi");
+    if (ok) setEdit(null);
   };
-  const share = (f: Faq) => {
-    faq.setStatus(admin, f.id, f.status === "published" ? "draft" : "published");
-    toast.success(f.status === "published" ? "Ommaviy sahifadan olindi (qoralama)" : "Tizimga ulashildi — Yordam markazida ko‘rinadi");
-    reload();
-  };
+  const share = (f: Faq) => act(() => rpc("dw_faq_status", { p_id: f.id, p_status: f.status === "published" ? "draft" : "published" }),
+    f.status === "published" ? "Ommaviy sahifadan olindi (qoralama)" : "Tizimga ulashildi — Yordam markazida ko‘rinadi");
+  const move = (f: Faq, dir: number) => act(() => rpc("dw_faq_move", { p_id: f.id, p_dir: dir }));
   const copy = (f: Faq) => navigator.clipboard?.writeText(faqLink(f.id)).then(() => toast.success("Havola nusxalandi"), () => toast.error("Nusxalab bo‘lmadi"));
+  const me = user?.id;
 
-  const shown = list.filter((f) => filter === "all" || (filter === "mine" ? f.authorId === admin.id : f.status === filter));
-  const counts = { all: list.length, published: list.filter((f) => f.status === "published").length, draft: list.filter((f) => f.status === "draft").length, mine: list.filter((f) => f.authorId === admin.id).length };
+  const shown = list.filter((f) => filter === "all" || (filter === "mine" ? f.author_id === me : f.status === filter));
+  const counts = { all: list.length, published: list.filter((f) => f.status === "published").length, draft: list.filter((f) => f.status === "draft").length, mine: list.filter((f) => f.author_id === me).length };
 
   return (
     <section id="faq" className="rounded-2xl border bg-card p-6">
@@ -67,18 +83,18 @@ export function FaqManager({ admin, prefill }: { admin: User; prefill?: { questi
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {f.status === "published" ? <Badge className="bg-success text-white hover:bg-success">Ulashilgan</Badge> : <Badge variant="secondary">Qoralama</Badge>}
-                  <span className="text-xs text-muted-foreground">{f.category} · {f.authorName}</span>
+                  <span className="text-xs text-muted-foreground">{f.category}{f.author_id && authors[f.author_id] ? ` · ${authors[f.author_id]!.name}` : ""}</span>
                 </div>
                 <p className="mt-2 font-semibold">{f.question}</p>
                 <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{f.answer}</p>
               </div>
               <div className="flex shrink-0 flex-col gap-1">
-                <Button size="sm" variant="ghost" title="Yuqoriga" aria-label="Yuqoriga" onClick={() => { faq.move(admin, f.id, -1); reload(); }}><ArrowUp /></Button>
-                <Button size="sm" variant="ghost" title="Pastga" aria-label="Pastga" onClick={() => { faq.move(admin, f.id, 1); reload(); }}><ArrowDown /></Button>
+                <Button size="sm" variant="ghost" title="Yuqoriga" aria-label="Yuqoriga" disabled={busy} onClick={() => move(f, -1)}><ArrowUp /></Button>
+                <Button size="sm" variant="ghost" title="Pastga" aria-label="Pastga" disabled={busy} onClick={() => move(f, 1)}><ArrowDown /></Button>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1 border-t pt-3">
-              <Button size="sm" variant={f.status === "published" ? "ghost" : "default"} onClick={() => share(f)}>
+              <Button size="sm" variant={f.status === "published" ? "ghost" : "default"} disabled={busy} onClick={() => share(f)}>
                 {f.status === "published" ? <><EyeOff /> Ulashishni bekor qilish</> : <><Share2 /> Tizimga ulashish</>}
               </Button>
               {f.status === "published" && <Button size="sm" variant="ghost" onClick={() => copy(f)}><Link2 /> Havola</Button>}
@@ -110,8 +126,8 @@ export function FaqManager({ admin, prefill }: { admin: User; prefill?: { questi
               <p className="text-right text-xs text-muted-foreground">{edit.answer.length} / 2000</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Button variant="secondary" onClick={() => save(false)}>{edit.id ? "Saqlash" : "Qoralama saqlash"}</Button>
-              <Button onClick={() => save(true)}><Share2 /> Saqlash va ulashish</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => save(false)}>{edit.id ? "Saqlash" : "Qoralama saqlash"}</Button>
+              <Button disabled={busy} onClick={() => save(true)}><Share2 /> Saqlash va ulashish</Button>
             </div>
           </DialogContent>
         )}
@@ -126,7 +142,7 @@ export function FaqManager({ admin, prefill }: { admin: User; prefill?: { questi
             </DialogHeader>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setDel(null)}>Bekor qilish</Button>
-              <Button variant="destructive" onClick={() => { faq.remove(admin, del.id); setDel(null); reload(); toast.success("O‘chirildi"); }}>O‘chirish</Button>
+              <Button variant="destructive" disabled={busy} onClick={async () => { if (await act(() => rpc("dw_faq_delete", { p_id: del.id }), "O‘chirildi")) setDel(null); }}>O‘chirish</Button>
             </div>
           </DialogContent>
         )}

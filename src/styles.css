@@ -161,3 +161,18 @@
   }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 }
+
+/* ---- Daywork logo (interactive) ---- */
+.dw-logo .dw-sun { transform: translateY(5px); transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dw-logo .dw-rays { opacity: 0; transition: opacity 0.4s ease 0.15s; }
+.dw-logo .dw-w { stroke-dasharray: 80; stroke-dashoffset: 0; }
+.dw-logo-anim { cursor: pointer; }
+.dw-logo-anim .dw-w { animation: dw-draw 0.9s ease-out both; }
+.group:hover .dw-logo-anim .dw-sun, .dw-logo-anim:hover .dw-sun, .group:active .dw-logo-anim .dw-sun { transform: translateY(-2px); }
+.group:hover .dw-logo-anim .dw-rays, .dw-logo-anim:hover .dw-rays, .group:active .dw-logo-anim .dw-rays { opacity: 1; }
+.group:hover .dw-logo-anim .dw-w, .dw-logo-anim:hover .dw-w { animation: dw-draw 0.7s ease-out; }
+@keyframes dw-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dw-logo .dw-sun, .dw-logo .dw-rays { transition: none; }
+  .dw-logo-anim .dw-w, .group:hover .dw-logo-anim .dw-w { animation: none; }
+}

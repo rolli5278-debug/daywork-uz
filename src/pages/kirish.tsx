@@ -13,8 +13,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { REGIONS, isAllowedAge, isValidUzPhone } from "@/lib/mardikor";
-import { login, passwordIssues, phoneTaken, register, resetPassword } from "@/lib/auth";
-import { sendOtp, verifyOtp } from "@/lib/telegram-otp";
+import { login, passwordIssues, register, resetPassword, sendCode as apiSendCode, verifyCode } from "@/lib/auth";
+import { useSession } from "@/lib/session";
+import { syncPush } from "@/lib/push";
+import { sb } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 type Mode = "login" | "register" | "reset";
@@ -32,7 +34,7 @@ function PhoneInput({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 export default function Kirish() {
-  useHead("Kirish va ro‘yxatdan o‘tish — Daywork.uz", "Telefon raqam va parol orqali Daywork.uz ga kiring.");
+  useHead("Kirish va ro‘yxatdan o‘tish — Daywork", "Telefon raqam va parol orqali Daywork’ga kiring.");
   const nav = useNavigate();
   const [mode, setMode] = useState<Mode>("login");
   const [step, setStep] = useState<Step>("phone");
@@ -41,7 +43,9 @@ export default function Kirish() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [code, setCode] = useState("");
-  const [codeLocked, setCodeLocked] = useState(false);
+  const [ticket, setTicket] = useState("");
+  const [demo, setDemo] = useState(false);
+  const { user, ready, refresh } = useSession();
   const [wait, setWait] = useState(0);
   const [birth, setBirth] = useState("");
   const [ageOk, setAgeOk] = useState(false);
@@ -56,70 +60,69 @@ export default function Kirish() {
     return () => clearTimeout(t);
   }, [wait]);
 
-  const switchMode = (m: Mode) => { setMode(m); setStep("phone"); setPassword(""); setPassword2(""); setCode(""); setCodeLocked(false); };
+  const switchMode = (m: Mode) => { setMode(m); setStep("phone"); setPassword(""); setPassword2(""); setCode(""); setTicket(""); };
 
-  const afterLogin = (u: { name: string; id: string; mustChangePw?: boolean; role: string }) => {
-    if (u.mustChangePw) { toast.warning("Xavfsizlik uchun vaqtinchalik parolni o‘zgartiring."); nav("/profil"); return; }
-    toast.success(`Xush kelibsiz, ${u.name.split(" ")[0]}!`);
-    nav(u.role === "admin" ? "/admin" : "/rol");
-  };
+  // Already signed in (e.g. opened /kirish from a bookmark): go on.
+  useEffect(() => { if (ready && user && !busy) nav(user.must_change_pw ? "/profil" : "/rol", { replace: true }); }, [ready, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const doLogin = async () => {
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
-    const r = await login(phone, password);
-    setBusy(false);
-    if (!r.ok) { toast.error(r.error); setPassword(""); return; }
-    afterLogin(r.user);
+    try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
 
-  const sendCode = async () => {
-    if (mode === "register" && phoneTaken(phone)) { toast.error("Bu raqam allaqachon ro‘yxatdan o‘tgan. Kirish bo‘limidan foydalaning."); return; }
-    if (mode === "reset" && !phoneTaken(phone)) { toast.error("Bu raqam ro‘yxatdan o‘tmagan."); return; }
-    setBusy(true);
-    const r = await sendOtp(phone);
-    setBusy(false);
-    if (!r.ok && r.error === "not_linked") { setStep("telegram"); return; }
-    if (!r.ok && r.error === "rate_limited") { toast.error("Kod yaqinda yuborilgan edi. Bir oz kutib, qayta urinib ko‘ring."); return; }
-    if (!r.ok) { toast.error("Kod yuborishda xatolik. Internetni tekshirib, qayta urinib ko‘ring."); return; }
-    setCode(""); setCodeLocked(false); setStep("code"); setWait(60);
-    toast.success("Tasdiqlash kodi Telegramga yuborildi.");
+  const afterLogin = async () => {
+    await refresh();
+    syncPush();
+    const { data } = await sb.from("dw_profiles").select("name,role,must_change_pw").maybeSingle();
+    if (data?.must_change_pw) { toast.warning("Xavfsizlik uchun vaqtinchalik parolni o‘zgartiring."); nav("/profil"); return; }
+    toast.success(`Xush kelibsiz, ${(data?.name ?? "").split(" ")[0]}!`);
+    nav(data?.role === "admin" ? "/admin" : "/rol");
   };
-  const afterTelegramConnect = () => {
-    setCode(""); setCodeLocked(false); setStep("code"); setWait(60);
-    toast.success("Kod Telegramga yuborildi — botdan tekshiring.");
-  };
-  const checkCode = async () => {
-    setBusy(true);
-    const r = await verifyOtp(phone, code);
-    setBusy(false);
-    if (r.ok) { setStep(mode === "reset" ? "password" : "age"); return; }
-    setCode("");
-    if (r.error === "too_many_attempts") { setCodeLocked(true); toast.error("Ko‘p marta xato. Yangi kod so‘rang."); return; }
-    if (r.error === "expired") { toast.error("Kod muddati tugagan. Qaytadan yuboring."); return; }
-    toast.error(r.attemptsLeft != null ? `Kod xato. Qolgan urinish: ${r.attemptsLeft}` : "Kod xato.");
-  };
+
+  const doLogin = () => run(async () => {
+    try { await login(phone, password); } catch (e) { setPassword(""); throw e; }
+    await afterLogin();
+  });
+
+  const [channel, setChannel] = useState<"telegram" | "sms" | "demo">("telegram");
+  const sendCode = () => run(async () => {
+    try {
+      const r = await apiSendCode(phone, mode === "reset" ? "reset" : "register");
+      setDemo(r.demo); setChannel(r.demo ? "demo" : r.channel === "sms" ? "sms" : "telegram");
+      setCode(""); setStep("code"); setWait(60);
+      toast.success(r.demo ? "Sinov rejimi: kod — 1234" : r.channel === "sms" ? `Kod +998 ${phone} raqamiga SMS orqali yuborildi.` : "Tasdiqlash kodi Telegramga yuborildi.");
+    } catch (e) {
+      // This phone has not connected the Telegram bot yet: show how to do it.
+      if ((e as { data?: { need_telegram?: boolean } }).data?.need_telegram) { setStep("telegram"); return; }
+      throw e;
+    }
+  });
+  // After sharing the phone number in the bot, the bot itself sends the first code.
+  const afterTelegramConnect = () => { setChannel("telegram"); setCode(""); setStep("code"); setWait(60); };
+  const checkCode = () => run(async () => {
+    try {
+      setTicket(await verifyCode(phone, mode === "reset" ? "reset" : "register", code));
+      setStep(mode === "reset" ? "password" : "age");
+    } catch (e) { setCode(""); throw e; }
+  });
   const checkAge = () => {
     if (!isAllowedAge(new Date(birth))) { toast.error("Platformadan faqat 18–40 yoshdagilar foydalana oladi."); return; }
     setStep("profile");
   };
   const pwValid = passwordIssues(password, phone).length === 0 && password === password2;
 
-  const finishRegister = async () => {
-    setBusy(true);
-    const r = await register({ digits: phone, name, region, district, password });
-    setBusy(false);
-    if (!r.ok) { toast.error(r.error); return; }
-    toast.success(`Xush kelibsiz! Sizning ID: ${r.user.id}`);
+  const finishRegister = () => run(async () => {
+    await register({ digits: phone, ticket, name: name.trim(), birth, region, district, password });
+    await refresh();
+    const { data } = await sb.from("dw_profiles").select("code").maybeSingle();
+    toast.success(`Xush kelibsiz! Sizning ID: ${data?.code ?? ""}`);
     nav("/rol");
-  };
-  const finishReset = async () => {
-    setBusy(true);
-    const r = await resetPassword(phone, password);
-    setBusy(false);
-    if (!r.ok) { toast.error(r.error); return; }
-    toast.success("Parol yangilandi. Endi yangi parol bilan kiring.");
-    switchMode("login");
-  };
+  });
+  const finishReset = () => run(async () => {
+    await resetPassword(phone, ticket, password);
+    toast.success("Parol yangilandi.");
+    await afterLogin();
+  });
 
   const steps = mode === "reset" ? RESET_STEPS : REG_STEPS;
   const idx = steps.indexOf(step);
@@ -163,11 +166,9 @@ export default function Kirish() {
           {mode !== "login" && step === "phone" && (
             <div className="space-y-5">
               <h1 className="text-2xl font-bold">{mode === "reset" ? "Parolni tiklash" : "Telefon raqamingiz"}</h1>
-              {mode === "reset" && <p className="text-sm text-muted-foreground">Ro‘yxatdan o‘tgan raqamingizga Telegram orqali tasdiqlash kodi yuboramiz.</p>}
+              {mode === "reset" && <p className="text-sm text-muted-foreground">Ro‘yxatdan o‘tgan raqamingizga tasdiqlash kodi yuboramiz.</p>}
               <PhoneInput value={phone} onChange={setPhone} />
-              <Button className="w-full" size="lg" disabled={!isValidUzPhone(phone) || busy} onClick={sendCode}>
-                {busy && <Loader2 className="animate-spin" />} Kod yuborish
-              </Button>
+              <Button className="w-full" size="lg" disabled={!isValidUzPhone(phone) || busy} onClick={sendCode}>{busy && <Loader2 className="animate-spin" />}Kod yuborish</Button>
               {mode === "reset" && <Button variant="ghost" className="w-full" onClick={() => switchMode("login")}>Kirishga qaytish</Button>}
             </div>
           )}
@@ -175,23 +176,22 @@ export default function Kirish() {
             <div className="space-y-5">
               <h1 className="text-2xl font-bold">Telegram orqali tasdiqlash</h1>
               <p className="text-sm text-muted-foreground">
-                +998 {phone} raqamini birinchi marta tasdiqlayapsiz. Pastdagi tugma orqali botni oching va telefon raqamingizni yuboring — kod avtomatik ravishda botga keladi.
+                +998 {phone} raqamini birinchi marta tasdiqlayapsiz. Botni oching, <b>“📱 Telefon raqamni yuborish”</b> tugmasini bosing —
+                tasdiqlash kodi shu zahoti botga keladi. Raqam Telegram hisobingizdagi raqam bilan bir xil bo‘lishi kerak.
               </p>
-              <TelegramButton start="verify" />
-              <Button className="w-full" size="lg" onClick={afterTelegramConnect}>Ulandim, davom etish</Button>
+              <TelegramButton start="verify" className="w-full" />
+              <Button className="w-full" size="lg" onClick={afterTelegramConnect}>Kod keldi, davom etish</Button>
               <Button variant="ghost" className="w-full" onClick={() => setStep("phone")}>Orqaga</Button>
             </div>
           )}
           {step === "code" && (
             <div className="space-y-5">
-              <h1 className="text-2xl font-bold">Telegramdan kelgan kodni kiriting</h1>
-              <p className="text-sm text-muted-foreground">+998 {phone} raqamiga ulangan Telegram botiga 4 xonali kod yuborildi. Kod 5 daqiqa amal qiladi.</p>
-              <InputOTP maxLength={4} value={code} onChange={setCode} disabled={codeLocked}>
+              <h1 className="text-2xl font-bold">{channel === "sms" ? "SMS kodni kiriting" : channel === "demo" ? "Tasdiqlash kodini kiriting" : "Telegramdan kelgan kodni kiriting"}</h1>
+              <p className="text-sm text-muted-foreground">{channel === "telegram" ? `+998 ${phone} raqamiga ulangan Telegram botiga` : `+998 ${phone} raqamiga`} 4 xonali kod yuborildi. Kod 5 daqiqa amal qiladi, 5 marta xato kiritsangiz yangi kod olishingiz kerak.</p>
+              <InputOTP maxLength={4} value={code} onChange={setCode} disabled={busy}>
                 <InputOTPGroup>{[0, 1, 2, 3].map((i) => <InputOTPSlot key={i} index={i} className="h-14 w-14 text-xl" />)}</InputOTPGroup>
               </InputOTP>
-              <Button className="w-full" size="lg" disabled={code.length < 4 || codeLocked || busy} onClick={checkCode}>
-                {busy && <Loader2 className="animate-spin" />} Tasdiqlash
-              </Button>
+              <Button className="w-full" size="lg" disabled={code.length < 4 || busy} onClick={checkCode}>{busy && <Loader2 className="animate-spin" />}Tasdiqlash</Button>
               <Button variant="ghost" className="w-full" disabled={wait > 0 || busy} onClick={sendCode}>
                 {wait > 0 ? `Qayta yuborish (${wait} s)` : "Kodni qayta yuborish"}
               </Button>
@@ -239,6 +239,7 @@ export default function Kirish() {
             </form>
           )}
         </div>
+        {demo && <p className="mt-4 text-center text-xs text-muted-foreground">Sinov rejimi: SMS yuborilmaydi, kod — 1234</p>}
         <div className="mt-6 flex flex-col items-center gap-2">
           <TelegramButton start="login" />
           <Link to="/" className="text-xs text-muted-foreground hover:underline">Bosh sahifaga qaytish</Link>

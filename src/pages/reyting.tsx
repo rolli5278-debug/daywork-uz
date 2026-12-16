@@ -1,14 +1,15 @@
 import { useHead } from "@/lib/head";
 import { Link } from "react-router-dom";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Trophy } from "lucide-react";
-import { AppHeader } from "@/components/mardikor/AppHeader";
+import { AppHeader, Spinner } from "@/components/mardikor/AppHeader";
 import { RatingLabel, Stars } from "@/components/mardikor/Stars";
 import { ReviewList } from "@/components/mardikor/ReviewList";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { leaderboard, reviewStore, type RankRow } from "@/lib/reviews";
+import { leaderboard, publicReviews, type RankRow, type ReviewView } from "@/lib/reviews";
 
-function Board({ rows, empty }: { rows: RankRow[]; empty: string }) {
+function Board({ rows, empty }: { rows: RankRow[] | null; empty: string }) {
+  if (!rows) return <div className="grid place-items-center py-10"><Spinner /></div>;
   if (!rows.length) return <p className="py-10 text-center text-muted-foreground">{empty}</p>;
   return (
     <ol className="divide-y rounded-2xl border bg-card">
@@ -29,10 +30,15 @@ function Board({ rows, empty }: { rows: RankRow[]; empty: string }) {
 }
 
 export default function Reyting() {
-  useHead("Ommaviy reyting — Daywork.uz", "Ishchilar va ish beruvchilarning ochiq reytingi va izohlari.");
-  const workers = useMemo(() => leaderboard("worker"), []);
-  const employers = useMemo(() => leaderboard("employer"), []);
-  const latest = useMemo(() => reviewStore.publicAll().sort((a, b) => b.at - a.at).slice(0, 10), []);
+  useHead("Ommaviy reyting — Daywork", "Ishchilar va ish beruvchilarning ochiq reytingi va izohlari.");
+  const [workers, setWorkers] = useState<RankRow[] | null>(null);
+  const [employers, setEmployers] = useState<RankRow[] | null>(null);
+  const [latest, setLatest] = useState<ReviewView[] | null>(null);
+  useEffect(() => {
+    leaderboard("worker").then(setWorkers).catch(() => setWorkers([]));
+    leaderboard("employer").then(setEmployers).catch(() => setEmployers([]));
+    publicReviews({ limit: 10 }).then(setLatest).catch(() => setLatest([]));
+  }, []);
   return (
     <div className="min-h-screen">
       <AppHeader />
@@ -43,15 +49,15 @@ export default function Reyting() {
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
           <Tabs defaultValue="employer">
             <TabsList>
-              <TabsTrigger value="employer">Ish beruvchilar ({employers.length})</TabsTrigger>
-              <TabsTrigger value="worker">Ishchilar ({workers.length})</TabsTrigger>
+              <TabsTrigger value="employer">Ish beruvchilar ({employers?.length ?? "…"})</TabsTrigger>
+              <TabsTrigger value="worker">Ishchilar ({workers?.length ?? "…"})</TabsTrigger>
             </TabsList>
             <TabsContent value="employer" className="mt-4"><Board rows={employers} empty="Hali baholangan ish beruvchi yo‘q." /></TabsContent>
             <TabsContent value="worker" className="mt-4"><Board rows={workers} empty="Hali baholangan ishchi yo‘q." /></TabsContent>
           </Tabs>
           <section>
             <h2 className="text-lg font-semibold">So‘nggi izohlar</h2>
-            <div className="mt-4"><ReviewList items={latest} showTarget /></div>
+            <div className="mt-4">{latest ? <ReviewList items={latest} showTarget /> : <Spinner />}</div>
           </section>
         </div>
       </main>

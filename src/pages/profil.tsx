@@ -2,8 +2,9 @@ import { useHead } from "@/lib/head";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ExternalLink, KeyRound, Loader2, LogOut, ShieldCheck } from "lucide-react";
-import { AppHeader } from "@/components/mardikor/AppHeader";
+import { AlertTriangle, Bell, ExternalLink, KeyRound, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { AppHeader, NeedLogin, PageLoader } from "@/components/mardikor/AppHeader";
+import { turnOnPush } from "@/components/mardikor/PushPrompt";
 import { PasswordInput, PasswordRules } from "@/components/mardikor/PasswordField";
 import { RatingLabel } from "@/components/mardikor/Stars";
 import { TelegramButton } from "@/components/mardikor/TelegramButton";
@@ -13,51 +14,64 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { REGIONS, store, users, type User } from "@/lib/mardikor";
-import { changePassword, passwordIssues } from "@/lib/auth";
-import { statsFor } from "@/lib/reviews";
+import { REGIONS, formatPhone, type NotifyScope } from "@/lib/mardikor";
+import { changePassword, logout, passwordIssues } from "@/lib/auth";
+import { emptyStats, statsFor, type Stats } from "@/lib/reviews";
+import { useSession } from "@/lib/session";
+import { rpc } from "@/lib/supabase";
+import { disablePush, pushState, type PushState } from "@/lib/push";
 
 export default function Profil() {
-  useHead("Profil va xavfsizlik — Daywork.uz", "Shaxsiy ma’lumotlar va parolni o‘zgartirish.");
+  useHead("Profil va xavfsizlik — Daywork", "Shaxsiy ma’lumotlar va parolni o‘zgartirish.");
   const nav = useNavigate();
   const loc = useLocation();
   const prefill = (loc.state as { faqPrefill?: { question: string; answer: string } } | null)?.faqPrefill;
-  const [p, setP] = useState<User | null>(null);
+  const { user: p, ready, refresh } = useSession();
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
+  const [notify, setNotify] = useState<NotifyScope>("region");
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [next2, setNext2] = useState("");
   const [busy, setBusy] = useState(false);
+  const [s, setS] = useState<Stats>(emptyStats(""));
+  const [push, setPush] = useState<PushState | null>(null);
 
   useEffect(() => {
-    const x = store.profile();
-    if (!x) { nav("/kirish"); return; }
-    setP(x); setName(x.name); setRegion(x.region); setDistrict(x.district);
-  }, [nav]);
+    if (!p) return;
+    setName(p.name); setRegion(p.region); setDistrict(p.district); setNotify(p.notify_scope);
+  }, [p?.id, p?.name, p?.region, p?.district, p?.notify_scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p) statsFor([p.id]).then((m) => setS(m[p.id] ?? emptyStats(p.id))).catch(() => {}); }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { pushState().then(setPush).catch(() => setPush("unsupported")); }, []);
   useEffect(() => {
-    if (p && loc.hash === "#faq") setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 50);
-  }, [p, loc.hash]);
-  if (!p) return null;
+    if (p && (loc.hash === "#faq" || loc.hash === "#bildirishnoma")) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 80);
+  }, [p?.id, loc.hash]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ready) return <PageLoader />;
+  if (!p) return <NeedLogin text="Profilni ko‘rish uchun tizimga kiring." />;
 
-  const infoChanged = name.trim() !== p.name || region !== p.region || district !== p.district;
-  const saveInfo = () => {
+  const infoChanged = name.trim() !== p.name || region !== p.region || district !== p.district || notify !== p.notify_scope;
+  const saveInfo = async () => {
     if (name.trim().length < 3 || !district) { toast.error("Ism va tumanni to‘ldiring."); return; }
-    users.update(p.id, { name: name.trim(), region, district });
-    setP(store.profile()); toast.success("Ma’lumotlar saqlandi");
+    try {
+      await rpc("dw_update_profile", { p_name: name.trim(), p_region: region, p_district: district, p_notify: notify });
+      await refresh(); toast.success("Ma’lumotlar saqlandi");
+    } catch (e) { toast.error((e as Error).message); }
   };
 
   const pwOk = !!cur && passwordIssues(next, p.phone).length === 0 && next === next2;
   const savePw = async () => {
     setBusy(true);
-    const r = await changePassword(p.id, cur, next);
-    setBusy(false);
-    if (!r.ok) { toast.error(r.error); return; }
-    setCur(""); setNext(""); setNext2(""); setP(r.user);
-    toast.success("Parol o‘zgartirildi");
+    try {
+      await changePassword(cur, next);
+      setCur(""); setNext(""); setNext2(""); await refresh();
+      toast.success("Parol o‘zgartirildi");
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   };
-  const s = statsFor(p.id);
+  const togglePush = async (on: boolean) => {
+    if (on) await turnOnPush(setPush);
+    else { await disablePush().catch(() => {}); setPush(await pushState()); toast("Bu qurilmada push xabarlar o‘chirildi."); }
+  };
 
   return (
     <div className="min-h-screen">
@@ -67,8 +81,8 @@ export default function Profil() {
           <div>
             <h1 className="text-3xl font-bold">Profil</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              ID: <b className="text-foreground">{p.id}</b> · {p.phone}
-              {p.role === "admin" && <Badge className="gap-1"><ShieldCheck className="h-3.5 w-3.5" />{p.adminTitle ?? "Administrator"}</Badge>}
+              ID: <b className="text-foreground">{p.code}</b> · {formatPhone(p.phone)}
+              {p.role === "admin" && <Badge className="gap-1"><ShieldCheck className="h-3.5 w-3.5" />{p.admin_title ?? "Administrator"}</Badge>}
             </p>
           </div>
           <Link to={`/u/${p.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -76,10 +90,10 @@ export default function Profil() {
           </Link>
         </div>
 
-        {p.mustChangePw && (
+        {p.must_change_pw && (
           <div className="flex gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
             <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
-            <div><b>Parolni o‘zgartiring.</b> Siz vaqtinchalik (yoki standart) parol bilan kirdingiz. Davom etishdan oldin shaxsiy parol o‘rnating.</div>
+            <div><b>Parolni o‘zgartiring.</b> Siz administrator bergan vaqtinchalik parol bilan kirdingiz. Davom etishdan oldin shaxsiy parol o‘rnating.</div>
           </div>
         )}
 
@@ -121,17 +135,43 @@ export default function Profil() {
           </form>
         </section>
 
-        {p.role === "admin" && !p.mustChangePw && <FaqManager admin={p} prefill={prefill} />}
+        {p.role === "admin" && !p.must_change_pw && <FaqManager prefill={prefill} />}
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6">
-          <div>
-            <h2 className="text-lg font-semibold">Telegram bildirishnomalari</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Yangi zayavkalar va ish holati haqida xabar oling.</p>
+        <section id="bildirishnoma" className="scroll-mt-20 rounded-2xl border bg-card p-6">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Bell className="h-5 w-5 text-primary" />Bildirishnomalar</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Yangi zayavka joylanganda, ishingiz qabul qilinganda va chatda xabar kelganda.</p>
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-muted p-4">
+            <div className="text-sm">
+              <b>Push xabarlar (shu qurilmada)</b>
+              <p className="text-xs text-muted-foreground">
+                {push === "denied" ? "Brauzer bildirishnomalarni bloklagan — sayt sozlamalaridan ruxsat bering."
+                  : push === "unsupported" ? "Bu brauzer push xabarlarni qo‘llab-quvvatlamaydi."
+                  : push === "ios-install" ? "iPhone’da avval Safari → Ulashish → “Ekranga qo‘shish” qiling va ilovani belgidan oching."
+                  : push === "on" ? "Yoqilgan" : "O‘chirilgan"}
+              </p>
+            </div>
+            {(push === "on" || push === "off") && <Button size="sm" variant={push === "on" ? "secondary" : "default"} onClick={() => togglePush(push !== "on")}>{push === "on" ? "O‘chirish" : "Yoqish"}</Button>}
           </div>
-          <TelegramButton start={p.id} />
+          <div className="mt-4 max-w-sm space-y-1.5">
+            <Label>Qaysi yangi ishlar haqida xabar berilsin?</Label>
+            <Select value={notify} onValueChange={(v) => setNotify(v as NotifyScope)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="district">Faqat mening tumanim ({district || p.district})</SelectItem>
+                <SelectItem value="region">Butun viloyat ({region || p.region})</SelectItem>
+                <SelectItem value="off">Yangi ishlar haqida xabar bermang</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Chat va o‘z ishlaringiz bo‘yicha xabarlar har doim keladi. O‘zgarishdan so‘ng “Saqlash”ni bosing.</p>
+          </div>
+          <Button className="mt-4" disabled={!infoChanged} onClick={saveInfo}>Saqlash</Button>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <p className="text-sm text-muted-foreground">Telegram bot (demo)</p>
+            <TelegramButton start={p.code} />
+          </div>
         </section>
 
-        <Button variant="ghost" onClick={() => { store.logout(); nav("/"); }}><LogOut /> Chiqish</Button>
+        <Button variant="ghost" onClick={async () => { await logout(); nav("/"); }}><LogOut /> Chiqish</Button>
       </main>
     </div>
   );

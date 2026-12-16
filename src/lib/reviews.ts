@@ -1,17 +1,18 @@
-// Ratings, public reviews and complaints (step 5). Stored in the browser like the rest of the prototype.
-import { read, write, users, SEED_JOBS, employerIdFor } from "./mardikor";
+// Ratings, public reviews and complaints (stored in Supabase).
+import { people, q, sb, type Person } from "./supabase";
 
 export type RatedRole = "worker" | "employer";
 export type Review = {
-  id: string; acceptanceId: string; jobId: string; jobTitle: string;
-  fromId: string; fromName: string; toId: string; toName: string; toRole: RatedRole;
-  stars: number; comment: string; at: number; hidden?: boolean;
+  id: string; acceptance_id: string; job_id: string; author_id: string; target_id: string; target_role: RatedRole;
+  stars: number; comment: string; hidden: boolean; created_at: string;
 };
+/** Review with names / job title filled in for display. */
+export type ReviewView = Review & { fromName: string; toName: string; jobTitle: string };
+
 export type ComplaintStatus = "new" | "resolved" | "rejected";
 export type Complaint = {
-  id: string; acceptanceId: string; jobId: string; jobTitle: string;
-  fromId: string; fromName: string; againstId: string; againstName: string;
-  reason: string; text: string; at: number; status: ComplaintStatus; adminNote?: string; handledBy?: string;
+  id: string; acceptance_id: string; job_id: string; author_id: string; target_id: string;
+  reason: string; text: string; status: ComplaintStatus; admin_note: string; handled_by: string | null; created_at: string;
 };
 
 export const MAX_COMMENT = 500;
@@ -20,87 +21,46 @@ export const COMPLAINT_REASONS = [
   "Shartlar e’londagidan farq qildi", "Firibgarlik", "Boshqa",
 ];
 
-const H = 3600_000;
-const seedReview = (id: string, jobIdx: number, fromName: string, stars: number, comment: string, ago: number): Review => {
-  const j = SEED_JOBS[jobIdx]!;
-  return { id, acceptanceId: "seed-" + id, jobId: j.id, jobTitle: j.title, fromId: "DEMO-" + id, fromName, toId: employerIdFor(j), toName: j.employer, toRole: "employer", stars, comment, at: Date.now() - ago * H };
+export type Stats = {
+  id: string; avg: number; count: number; worker_avg: number; worker_count: number;
+  employer_avg: number; employer_count: number; confirmed_complaints: number;
 };
-/** Demo reviews so the public pages are not empty. */
-export const SEED_REVIEWS: Review[] = [
-  seedReview("r1", 0, "Otabek S.", 5, "Vaqtida to‘ladi, ish aytilganidek bo‘ldi.", 30),
-  seedReview("r2", 0, "Javlon T.", 4, "Yaxshi ish beruvchi, faqat biroz kechikdi.", 54),
-  seedReview("r3", 1, "Rustam N.", 5, "Bo‘yoq va asboblar tayyor edi. Rahmat!", 80),
-  seedReview("r4", 3, "Sherzod B.", 3, "To‘lov joyida, lekin ish hajmi e’londagidan ko‘p chiqdi.", 100),
-  seedReview("r5", 5, "Ulug‘bek K.", 5, "Tushlik berildi, muomala yaxshi.", 130),
-];
+export const emptyStats = (id: string): Stats => ({ id, avg: 0, count: 0, worker_avg: 0, worker_count: 0, employer_avg: 0, employer_count: 0, confirmed_complaints: 0 });
 
-const clampStars = (n: number) => Math.min(5, Math.max(1, Math.round(n)));
-const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MAX_COMMENT);
-
-export const reviewStore = {
-  all: () => [...read<Review[]>("mk_reviews", []), ...SEED_REVIEWS.filter((s) => !read<string[]>("mk_reviews_seed_hidden", []).includes(s.id))],
-  /** Includes admin-hidden demo reviews (for the admin panel). */
-  allForAdmin: () => {
-    const hidden = read<string[]>("mk_reviews_seed_hidden", []);
-    return [...read<Review[]>("mk_reviews", []), ...SEED_REVIEWS.map((s) => ({ ...s, hidden: hidden.includes(s.id) }))];
-  },
-  /** What visitors may see: not hidden by an admin, and neither side is a blocked account. */
-  publicAll: () => reviewStore.all().filter((r) => !r.hidden && !users.byId(r.toId)?.blocked && !users.byId(r.fromId)?.blocked),
-  mine: (acceptanceId: string, fromId: string) => reviewStore.all().find((r) => r.acceptanceId === acceptanceId && r.fromId === fromId) ?? null,
-  /** Returns an error message or null. One review per side per completed job. */
-  add: (r: Omit<Review, "id" | "at" | "hidden">): string | null => {
-    if (r.fromId === r.toId) return "O‘zingizni baholay olmaysiz.";
-    if (reviewStore.mine(r.acceptanceId, r.fromId)) return "Siz bu ish uchun allaqachon baho qoldirgansiz.";
-    const stars = clampStars(r.stars);
-    write("mk_reviews", [{ ...r, stars, comment: clean(r.comment), id: crypto.randomUUID(), at: Date.now() }, ...read<Review[]>("mk_reviews", [])]);
-    return null;
-  },
-  setHidden: (id: string, hidden: boolean) => {
-    if (SEED_REVIEWS.some((s) => s.id === id)) {
-      const list = read<string[]>("mk_reviews_seed_hidden", []).filter((x) => x !== id);
-      write("mk_reviews_seed_hidden", hidden ? [...list, id] : list);
-    } else write("mk_reviews", read<Review[]>("mk_reviews", []).map((r) => (r.id === id ? { ...r, hidden } : r)));
-  },
-};
-
-export const complaintStore = {
-  all: () => read<Complaint[]>("mk_complaints", []),
-  /** Returns an error message or null. One open complaint per side per job. */
-  add: (c: Omit<Complaint, "id" | "at" | "status">): string | null => {
-    if (c.fromId === c.againstId) return "O‘zingizga shikoyat qila olmaysiz.";
-    if (!COMPLAINT_REASONS.includes(c.reason)) return "Sababni tanlang.";
-    const text = clean(c.text);
-    if (text.length < 10) return "Shikoyatni batafsilroq yozing (kamida 10 belgi).";
-    if (complaintStore.all().some((x) => x.acceptanceId === c.acceptanceId && x.fromId === c.fromId && x.status === "new"))
-      return "Bu ish bo‘yicha ko‘rib chiqilayotgan shikoyatingiz bor.";
-    write("mk_complaints", [{ ...c, text, id: crypto.randomUUID(), at: Date.now(), status: "new" }, ...complaintStore.all()]);
-    return null;
-  },
-  setStatus: (id: string, status: ComplaintStatus, adminNote: string, handledBy: string) =>
-    write("mk_complaints", complaintStore.all().map((c) => (c.id === id ? { ...c, status, adminNote: clean(adminNote), handledBy } : c))),
-};
-
-export type Stats = { avg: number; count: number; asWorker: { avg: number; count: number }; asEmployer: { avg: number; count: number }; confirmedComplaints: number };
-const avgOf = (rs: Review[]) => ({ count: rs.length, avg: rs.length ? rs.reduce((s, r) => s + r.stars, 0) / rs.length : 0 });
-
-/** Public rating summary for one person (hidden reviews excluded). */
-export function statsFor(id: string): Stats {
-  const rs = reviewStore.publicAll().filter((r) => r.toId === id);
-  return {
-    ...avgOf(rs),
-    asWorker: avgOf(rs.filter((r) => r.toRole === "worker")),
-    asEmployer: avgOf(rs.filter((r) => r.toRole === "employer")),
-    confirmedComplaints: complaintStore.all().filter((c) => c.againstId === id && c.status === "resolved").length,
-  };
+export async function statsFor(ids: string[]): Promise<Record<string, Stats>> {
+  const uniq = [...new Set(ids.filter(Boolean))];
+  if (!uniq.length) return {};
+  const rows = await q(sb.from("dw_person_stats").select("*").in("id", uniq));
+  return Object.fromEntries((rows as Stats[]).map((s) => [s.id, s]));
 }
 
-export type RankRow = { id: string; name: string; avg: number; count: number };
+/** Adds author/target names and job titles. Reviews by/for blocked people are dropped. */
+export async function withNames(list: Review[]): Promise<ReviewView[]> {
+  const [ps, jobs] = await Promise.all([
+    people(list.flatMap((r) => [r.author_id, r.target_id])),
+    list.length ? q(sb.from("dw_jobs").select("id,title").in("id", [...new Set(list.map((r) => r.job_id))])) : Promise.resolve([]),
+  ]);
+  const titles = Object.fromEntries((jobs as { id: string; title: string }[]).map((j) => [j.id, j.title]));
+  return list
+    .filter((r) => ps[r.author_id] && ps[r.target_id] && !ps[r.author_id]!.blocked && !ps[r.target_id]!.blocked)
+    .map((r) => ({ ...r, fromName: ps[r.author_id]!.name, toName: ps[r.target_id]!.name, jobTitle: titles[r.job_id] ?? "" }));
+}
+
+export async function publicReviews(opts: { targetId?: string; limit?: number } = {}): Promise<ReviewView[]> {
+  let qb = sb.from("dw_reviews").select("*").eq("hidden", false).order("created_at", { ascending: false }).limit(opts.limit ?? 50);
+  if (opts.targetId) qb = qb.eq("target_id", opts.targetId);
+  return withNames((await q(qb)) as Review[]);
+}
+
+export type RankRow = { id: string; name: string; avg: number; count: number; person: Person };
 /** Public leaderboard for one role, best rated first. */
-export function leaderboard(role: RatedRole): RankRow[] {
-  const by = new Map<string, Review[]>();
-  for (const r of reviewStore.publicAll()) if (r.toRole === role) by.set(r.toId, [...(by.get(r.toId) ?? []), r]);
-  return [...by.entries()]
-    .map(([id, rs]) => ({ id, name: users.byId(id)?.name ?? rs[0]!.toName, ...avgOf(rs) }))
+export async function leaderboard(role: RatedRole): Promise<RankRow[]> {
+  const col = role === "worker" ? "worker" : "employer";
+  const rows = (await q(sb.from("dw_person_stats").select("*").gt(`${col}_count`, 0).order(`${col}_avg`, { ascending: false }).limit(50))) as Stats[];
+  const ps = await people(rows.map((r) => r.id));
+  return rows
+    .filter((r) => ps[r.id])
+    .map((r) => ({ id: r.id, name: ps[r.id]!.name, person: ps[r.id]!, avg: role === "worker" ? r.worker_avg : r.employer_avg, count: role === "worker" ? r.worker_count : r.employer_count }))
     .sort((a, b) => b.avg - a.avg || b.count - a.count);
 }
 
