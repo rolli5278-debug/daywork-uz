@@ -1,5 +1,6 @@
 // Browser push notifications (Web Push). The service worker is public/sw.js.
 import { publicSettings, rpc } from "./supabase";
+import { disableNativeNotify, enableNativeNotify, isNative, nativeNotifyState } from "./native";
 
 export type PushState = "on" | "off" | "denied" | "unsupported" | "ios-install";
 
@@ -14,11 +15,13 @@ function urlB64ToUint8Array(b64: string) {
 }
 
 export function registerServiceWorker() {
-  if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
+  // The Android app ships its files inside the APK, so it needs no offline cache.
+  if (!("serviceWorker" in navigator) || import.meta.env.DEV || isNative()) return;
   window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(console.error); });
 }
 
 export async function pushState(): Promise<PushState> {
+  if (isNative()) return nativeNotifyState();
   // iPhone/iPad only allow web push for apps added to the Home Screen.
   if (isIOS() && !isStandalone()) return "ios-install";
   if (!supported()) return "unsupported";
@@ -36,6 +39,7 @@ async function save(sub: PushSubscription) {
 
 /** Asks for permission and subscribes this device for the signed-in user. */
 export async function enablePush(): Promise<PushState> {
+  if (isNative()) return enableNativeNotify();
   const st = await pushState();
   if (st === "ios-install" || st === "unsupported" || st === "denied") return st;
   const perm = await Notification.requestPermission();
@@ -50,6 +54,7 @@ export async function enablePush(): Promise<PushState> {
 }
 
 export async function disablePush() {
+  if (isNative()) return disableNativeNotify();
   const reg = await navigator.serviceWorker?.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (sub) {
@@ -60,6 +65,7 @@ export async function disablePush() {
 
 /** After sign-in on a device that already allowed push: attach the subscription to this user. */
 export async function syncPush() {
+  if (isNative()) return;
   try {
     if ((await pushState()) !== "on") return;
     const reg = await navigator.serviceWorker.getRegistration();

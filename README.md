@@ -73,3 +73,38 @@ bo‘limida murojaat yuboradi, admin to‘lovni qabul qilgach Admin panel → Fo
 
 Tugmalar standart holatda `https://t.me/DayWork_notify_bot` ni ochadi (`src/lib/telegram.ts`). Boshqa bot uchun
 `VITE_TELEGRAM_BOT=bot_nomi`, demo oynaga qaytish uchun `VITE_TELEGRAM_BOT=off`.
+
+## Android ilova (APK)
+
+Android ilova Capacitor orqali yig‘iladi (`android/` papkasi). Sayt fayllari APK ichida bo‘ladi, ma’lumotlar
+o‘sha Supabase serveridan keladi — ya’ni sayt va ilova bitta bazani ishlatadi.
+
+Talablar: Node.js 24+, JDK 21, Android SDK (platform 37, build-tools).
+
+```bash
+npm install
+npm run android:sync          # dist/ ni yig‘ib, android/ ga ko‘chiradi
+cd android && ./gradlew assembleRelease
+# natija: android/app/build/outputs/apk/release/app-release.apk
+```
+
+Imzolash: `android/keystore.properties` fayli (repoga qo‘shilmaydi):
+
+```
+storeFile=/to‘liq/yo‘l/daywork-release.jks
+storePassword=...
+keyAlias=daywork
+keyPassword=...
+```
+
+Muhim: ilovani yangilash uchun **har doim o‘sha bir xil keystore** bilan imzolash kerak, aks holda telefondagi eski
+versiya ustiga o‘rnatilmaydi. Keystore va parolni xavfsiz joyda saqlang.
+
+Ilovadagi bildirishnomalar: ilova ochiq yoki fonda ishlab turganda yangi ish/xabar tizim bildirishnomasi bo‘lib
+chiqadi. Ilova butunlay yopilganda ham keladigan push uchun Firebase Cloud Messaging (FCM) ulash kerak
+(`google-services.json` + server tomonda FCM yuborish) — hozircha ulanmagan.
+
+## Oddiy hostingga joylash (Apache / cPanel / Nginx)
+
+`npm run build` → `dist/` papkasining **ichidagi** hamma narsani (`.htaccess` ham) hostingdagi `public_html/`
+ga yuklang. Nginx uchun `deploy/nginx.conf` namunasi bor. Sayt HTTPS’da ishlashi shart (push va service worker uchun).

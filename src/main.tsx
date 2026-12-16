@@ -20,6 +20,8 @@ import Chats from "@/pages/chats";
 import Chat from "@/pages/chat";
 import { SessionProvider } from "@/lib/session";
 import { registerServiceWorker } from "@/lib/push";
+import { initNative } from "@/lib/native";
+import { useEffect } from "react";
 
 function NotFound() {
   return (
@@ -42,6 +44,7 @@ registerServiceWorker();
 
 function App() {
   const nav = useNavigate();
+  useEffect(() => initNative(nav), [nav]);
   return (
     <SessionProvider onNavigate={nav}>
       <Routes>

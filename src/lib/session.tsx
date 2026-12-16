@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { sb } from "./supabase";
+import { appInForeground, isNative, nativeNotify } from "./native";
 import type { Profile } from "./mardikor";
 
 export type Notification = { id: number; kind: string; title: string; body: string; link: string; created_at: string; read_at: string | null };
@@ -81,6 +82,7 @@ export function SessionProvider({ children, onNavigate }: { children: ReactNode;
         // Do not toast a chat message while that chat is open.
         if (location.pathname === n.link) return;
         if (pl.eventType === "UPDATE" && n.kind !== "message") return;
+        if (isNative() && !appInForeground()) { nativeNotify(n).catch(() => {}); return; }
         toast(n.title, { description: n.body, action: { label: "Ochish", onClick: () => nav.current(n.link) } });
       })
       .subscribe();
