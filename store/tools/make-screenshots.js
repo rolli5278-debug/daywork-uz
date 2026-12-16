@@ -1,8 +1,8 @@
 // Generates Play Store phone screenshots (1080x1920) from the built web app, with a mocked server.
-// Usage: (cd daywork-uz && npx vite preview --port 4173 &) ; NODE_PATH=<playwright> node store/tools/make-screenshots.js
+// Usage: (cd daywork-uz && npx vite preview --port 4174 &) ; NODE_PATH=<playwright> node store/tools/make-screenshots.js
 const { chromium } = require('playwright');
 const path = require('path');
-const BASE = 'http://127.0.0.1:4173', OUT = path.join(__dirname, '..', 'screenshots');
+const BASE = 'http://127.0.0.1:4174', OUT = path.join(__dirname, '..', 'screenshots');
 const h = 3600e3, day = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
 const jobs = [
   ['Yuk tashuvchi', 'Mebel ko‘chirishga 3 kishi', 150000, 'Chilonzor', 3, 1, 'Dilshod A.', 1],

@@ -1,4 +1,4 @@
-# Daywork.uz — o‘z serveringizga joylash
+# Daywork — o‘z serveringizga joylash
 
 Bu papka saytni (va APK yuklab olish sahifasini) o‘z VPS/serveringizda ishga tushirish uchun.
 

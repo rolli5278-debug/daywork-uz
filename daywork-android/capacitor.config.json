@@ -1,6 +1,6 @@
 {
   "appId": "uz.daywork.app",
-  "appName": "Daywork.uz",
+  "appName": "Daywork",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "plugins": {

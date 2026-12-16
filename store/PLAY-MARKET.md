@@ -1,24 +1,24 @@
-# Daywork.uz — Google Play'ga chiqarish yo‘riqnomasi
+# Daywork — Google Play'ga chiqarish yo‘riqnomasi
 
 > Diqqat: quyidagi Play talablari menga ma’lum bo‘lgan holatga ko‘ra yozilgan. Google ularni o‘zgartirib turadi, shuning uchun topshirishdan oldin Play Console'dagi so‘nggi talablar bilan solishtiring.
 
 ## 1. Fayllar
 | Fayl | Nima uchun |
 |---|---|
-| `Daywork-uz-v1.1.0.aab` | **Play Market'ga yuklanadi** (Android App Bundle) |
-| `Daywork-uz-v1.1.0.apk` | Telegram/sayt orqali to‘g‘ridan-to‘g‘ri tarqatish, telefonda sinash |
+| `Daywork-uz-v1.2.0.aab` | **Play Market'ga yuklanadi** (Android App Bundle) |
+| `Daywork-uz-v1.2.0.apk` | Telegram/sayt orqali to‘g‘ridan-to‘g‘ri tarqatish, telefonda sinash |
 | `store/icon-512.png` | Play ikonka (512×512) |
 | `store/feature-graphic-1024x500.png` | Banner (1024×500) |
 | `store/screenshots/*.png` | Telefon skrinshotlari (1080×1920) |
 
-Ilova: `uz.daywork.app`, versiya 1.1.0 (versionCode 2), minSdk 24, **targetSdk 36**. Keyingi yangilanishda `versionCode` ni oshirish shart (`VERSION_CODE=3 python3 daywork-android/scripts/customize-android.py`).
+Ilova: `uz.daywork.app`, versiya 1.2.0 (versionCode 3), minSdk 24, **targetSdk 36**. Keyingi yangilanishda `versionCode` ni oshirish shart (`VERSION_CODE=4 python3 daywork-android/scripts/customize-android.py`).
 
 ## 2. Imzo kaliti (juda muhim)
 AAB `daywork-release.keystore` bilan imzolangan. Bu kalit **yo‘qolsa, yangilanish chiqarib bo‘lmaydi** (Play App Signing yoqilgan bo‘lsa Google orqali tiklash mumkin). Kalit faylini va parolini xavfsiz joyga (parol menejer + 2 ta nusxa) saqlang. Hech qachon GitHub'ga yuklamang.
 
 ## 3. Qadamlar
 1. **Google Play Developer hisobi** oching (bir martalik to‘lov bor; hozirgi narxni Play Console'da ko‘ring). Shaxsiy hisob uchun shaxsni tasdiqlash so‘raladi.
-2. Play Console → *Create app*: nomi `Daywork.uz`, til O‘zbek, *App*, *Free*.
+2. Play Console → *Create app*: nomi `Daywork`, til O‘zbek, *App*, *Free*.
 3. **Play App Signing**'ni yoqing (standart). Birinchi AAB'ni yuklaganda imzo kalitimiz "upload key" bo‘ladi.
 4. *Testing → Closed testing*: AAB'ni yuklang. Yangi shaxsiy hisoblar uchun production'dan oldin yopiq test (bir necha tester, bir necha kun) talab qilinishi mumkin. Aniq shartni Console'da tekshiring.
 5. *Store listing*: matnlar pastda; ikonka, banner, skrinshotlarni yuklang. Aloqa emailini kiriting (Play shuni majburiy so‘raydi).
@@ -45,12 +45,12 @@ AAB `daywork-release.keystore` bilan imzolangan. Bu kalit **yo‘qolsa, yangilan
 - Foydalanuvchi o‘chirishni so‘rashi mumkin: ha (ilova ichida).
 
 ## 5. Do‘kon matnlari
-**Nomi:** Daywork.uz — kunlik ish
+**Nomi:** Daywork — kunlik ish
 
 **Qisqa tavsif (80 belgigacha):** Kunlik ish yoki ishchi toping. Tez, sodda, xaritada.
 
 **To‘liq tavsif (O‘zbek):**
-Daywork.uz — O‘zbekistonda kunlik ish beruvchilar va ishchilarni bog‘laydigan ilova.
+Daywork — O‘zbekistonda kunlik ish beruvchilar va ishchilarni bog‘laydigan ilova.
 
 Ish beruvchi uchun: ish turi, to‘lov, sana va joyni kiriting, zayavka darhol ro‘yxatda chiqadi.
 Ishchi uchun: o‘z tumaningizdagi zayavkalarni ko‘ring, mosini tanlab qabul qiling. Qabul qilinganda ish beruvchining telefoni va ish joyi xaritada ochiladi.
@@ -60,7 +60,7 @@ Imkoniyatlar:
 • Tuman, ish turi va narx bo‘yicha qidiruv va filtr
 • Xaritada ish joyi va "Jonli joylashuv"
 • 10 daqiqa ichida bekor qilish imkoniyati
-• Atigi 1% xizmat haqi, faqat ish qabul qilinganda
+• Har bir qabul qilingan ish uchun atigi 2 000 so‘m, chat va bildirishnomalar
 • Reyting va baholar
 • Hisobni ilova ichida o‘chirish
 
@@ -69,8 +69,8 @@ Ilova 18–40 yoshdagi foydalanuvchilar uchun.
 **Short description (EN):** Find day jobs or workers fast. Simple, map-based.
 
 **Full description (EN):**
-Daywork.uz connects day-labour employers and workers in Uzbekistan. Employers post a job with type, pay, date and location; workers browse nearby jobs and accept the ones that fit. After acceptance the employer's phone number and the job location open on the map.
-Features: Telegram login codes, filters by district/type/price, map and live location, 10-minute cancellation window, a flat 1% service fee charged only when a job is accepted, ratings, in-app account deletion. For ages 18–40.
+Daywork connects day-labour employers and workers in Uzbekistan. Employers post a job with type, pay, date and location; workers browse nearby jobs and accept the ones that fit. After acceptance the employer's phone number and the job location open on the map.
+Features: Telegram login codes, filters by district/type/price, map and live location, 10-minute cancellation window, a flat 2,000 UZS fee per accepted job, in-app chat and notifications, ratings, in-app account deletion. For ages 18–40.
 
 ## 6. Ma’lum cheklovlar
 - Ilova haqiqiy telefonda sinalmagan (bu muhitda emulyator yo‘q); faqat brauzerda telefon o‘lchamida va APK tuzilishi tekshirilgan. Yopiq testda albatta bir-ikki telefonda sinang.
