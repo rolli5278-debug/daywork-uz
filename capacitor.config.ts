@@ -5,8 +5,10 @@ const config: CapacitorConfig = {
   appName: "Daywork",
   webDir: "dist",
   backgroundColor: "#124830",
-  android: {
-    allowMixedContent: false,
+  android: { allowMixedContent: false },
+  plugins: {
+    SplashScreen: { launchShowDuration: 0, launchAutoHide: false, backgroundColor: "#124830", showSpinner: false },
+    SystemBars: { insetsHandling: "css", style: "DARK" },
   },
 };
 

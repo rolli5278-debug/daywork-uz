@@ -48,13 +48,14 @@ export const appInForeground = () => active;
 
 /** Back button, notification taps and app state. `go` navigates inside the app. */
 let started = false;
-export function initNative(go: (path: string) => void) {
+export function initNative(go: (path: string) => void, mobileUi = false) {
   if (!isNative() || started) return;
   started = true;
   // Like the installed web app: open on the role / sign-in screen, not the landing page.
-  if (location.pathname === "/") go("/rol?source=app");
+  if (!mobileUi && location.pathname === "/") go("/rol?source=app");
   App.addListener("appStateChange", ({ isActive }) => { active = isActive; });
-  App.addListener("backButton", ({ canGoBack }) => { if (canGoBack) history.back(); else App.exitApp(); });
+  // The mobile UI has its own back-button logic (see mobile/MobileShell.tsx).
+  if (!mobileUi) App.addListener("backButton", ({ canGoBack }) => { if (canGoBack) history.back(); else App.exitApp(); });
   LocalNotifications.addListener("localNotificationActionPerformed", (a) => {
     const link = (a.notification.extra as { link?: string } | undefined)?.link;
     if (link) go(link);

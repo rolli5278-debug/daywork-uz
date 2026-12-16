@@ -49,6 +49,21 @@ export async function authCall<T = Record<string, unknown>>(action: string, body
   return j as T;
 }
 
+/** Deletes (anonymises) the signed-in account. Needs the current password. */
+export async function deleteMyAccount(password: string): Promise<void> {
+  const { data } = await sb.auth.getSession();
+  let r: Response;
+  try {
+    r = await fetch(`${SUPABASE_URL}/functions/v1/dw-account`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "content-type": "application/json", authorization: `Bearer ${data.session?.access_token ?? ""}` },
+      body: JSON.stringify({ action: "delete_account", password }),
+    });
+  } catch { throw new Error("Internet aloqasi yo‘q. Qaytadan urinib ko‘ring."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error ?? "Server xatosi.");
+}
+
 /** Asks the server to deliver queued push notifications now (fire-and-forget). */
 export function pokePush() {
   fetch(`${SUPABASE_URL}/functions/v1/dw-push`, { method: "POST", headers: { apikey: SUPABASE_KEY }, keepalive: true }).catch(() => {});

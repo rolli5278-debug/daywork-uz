@@ -242,6 +242,7 @@ export default function Kirish() {
         {demo && <p className="mt-4 text-center text-xs text-muted-foreground">Sinov rejimi: SMS yuborilmaydi, kod — 1234</p>}
         <div className="mt-6 flex flex-col items-center gap-2">
           <TelegramButton start="login" />
+          <p className="max-w-xs text-center text-xs text-muted-foreground">Kirish orqali <Link to="/maxfiylik" className="underline">maxfiylik siyosati</Link> bilan tanishganingizni tasdiqlaysiz.</p>
           <Link to="/" className="text-xs text-muted-foreground hover:underline">Bosh sahifaga qaytish</Link>
         </div>
       </main>

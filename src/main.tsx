@@ -22,6 +22,16 @@ import { SessionProvider } from "@/lib/session";
 import { registerServiceWorker } from "@/lib/push";
 import { initNative } from "@/lib/native";
 import { useEffect } from "react";
+import Maxfiylik from "@/pages/maxfiylik";
+import { initUiMode, isMobileUI } from "@/mobile/env";
+import { setupSystemBars } from "@/mobile/native";
+import MobileShell from "@/mobile/MobileShell";
+import MobileHome from "@/mobile/MobileHome";
+import MobileFeed from "@/mobile/MobileFeed";
+
+initUiMode();
+const MOBILE = isMobileUI();
+if (MOBILE) setupSystemBars();
 
 function NotFound() {
   return (
@@ -44,27 +54,52 @@ registerServiceWorker();
 
 function App() {
   const nav = useNavigate();
-  useEffect(() => initNative(nav), [nav]);
+  useEffect(() => initNative(nav, MOBILE), [nav]);
   return (
     <SessionProvider onNavigate={nav}>
-      <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/kirish" element={<Kirish />} />
-        <Route path="/rol" element={<Rol />} />
-        <Route path="/zayavkalar" element={<Feed />} />
-        <Route path="/zayavka-yangi" element={<NewJob />} />
-        <Route path="/mening" element={<Mine />} />
-        <Route path="/chat" element={<Chats />} />
-        <Route path="/chat/:id" element={<Chat />} />
-        <Route path="/balans" element={<Balance />} />
-        <Route path="/profil" element={<Profil />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/reyting" element={<Reyting />} />
-        <Route path="/u/:id" element={<PublicProfile />} />
-        <Route path="/yordam" element={<Yordam />} />
-        <Route path="/yordam/:id" element={<Murojaat />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      {MOBILE ? (
+        <Routes>
+          <Route element={<MobileShell />}>
+            <Route path="/" element={<MobileHome />} />
+            <Route path="/zayavkalar" element={<MobileFeed />} />
+            <Route path="/kirish" element={<Kirish />} />
+          <Route path="/rol" element={<Rol />} />
+          <Route path="/zayavka-yangi" element={<NewJob />} />
+          <Route path="/mening" element={<Mine />} />
+          <Route path="/chat" element={<Chats />} />
+          <Route path="/chat/:id" element={<Chat />} />
+          <Route path="/balans" element={<Balance />} />
+          <Route path="/profil" element={<Profil />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/reyting" element={<Reyting />} />
+          <Route path="/u/:id" element={<PublicProfile />} />
+          <Route path="/yordam" element={<Yordam />} />
+          <Route path="/yordam/:id" element={<Murojaat />} />
+          <Route path="/maxfiylik" element={<Maxfiylik />} />
+          <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      ) : (
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/zayavkalar" element={<Feed />} />
+          <Route path="/kirish" element={<Kirish />} />
+          <Route path="/rol" element={<Rol />} />
+          <Route path="/zayavka-yangi" element={<NewJob />} />
+          <Route path="/mening" element={<Mine />} />
+          <Route path="/chat" element={<Chats />} />
+          <Route path="/chat/:id" element={<Chat />} />
+          <Route path="/balans" element={<Balance />} />
+          <Route path="/profil" element={<Profil />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/reyting" element={<Reyting />} />
+          <Route path="/u/:id" element={<PublicProfile />} />
+          <Route path="/yordam" element={<Yordam />} />
+          <Route path="/yordam/:id" element={<Murojaat />} />
+          <Route path="/maxfiylik" element={<Maxfiylik />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      )}
       <Toaster />
     </SessionProvider>
   );

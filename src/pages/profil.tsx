@@ -18,7 +18,9 @@ import { REGIONS, formatPhone, type NotifyScope } from "@/lib/mardikor";
 import { changePassword, logout, passwordIssues } from "@/lib/auth";
 import { emptyStats, statsFor, type Stats } from "@/lib/reviews";
 import { useSession } from "@/lib/session";
-import { rpc } from "@/lib/supabase";
+import { deleteMyAccount, rpc } from "@/lib/supabase";
+import { ResponsiveSheet } from "@/components/ui/sheet";
+import { PasswordInput as DelPassword } from "@/components/mardikor/PasswordField";
 import { disablePush, pushState, type PushState } from "@/lib/push";
 
 export default function Profil() {
@@ -27,6 +29,9 @@ export default function Profil() {
   const loc = useLocation();
   const prefill = (loc.state as { faqPrefill?: { question: string; answer: string } } | null)?.faqPrefill;
   const { user: p, ready, refresh } = useSession();
+  const [delOpen, setDelOpen] = useState(false);
+  const [delPw, setDelPw] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
@@ -172,6 +177,26 @@ export default function Profil() {
         </section>
 
         <Button variant="ghost" onClick={async () => { await logout(); nav("/"); }}><LogOut /> Chiqish</Button>
+
+        <section className="rounded-2xl border border-destructive/30 bg-card p-6">
+          <h2 className="text-lg font-semibold">Hisobni o‘chirish</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Ism, telefon, tug‘ilgan sana, Telegram bog‘lanishi, bildirishnomalar va murojaatlaringiz o‘chiriladi, balans yo‘qoladi. Bu amalni qaytarib bo‘lmaydi. <Link to="/maxfiylik" className="underline">Maxfiylik siyosati</Link></p>
+          <Button variant="outline" className="mt-4 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => { setDelPw(""); setDelOpen(true); }}>Hisobni o‘chirish</Button>
+        </section>
+
+        <ResponsiveSheet open={delOpen} onOpenChange={(o) => !delBusy && setDelOpen(o)} title="Hisobni o‘chirasizmi?"
+          description="Ochiq zayavkalaringiz yopiladi. Boshqa foydalanuvchilar bilan eski chatlar “O‘chirilgan foydalanuvchi” nomi bilan qoladi.">
+          <Label htmlFor="delpw">Tasdiqlash uchun parolingizni kiriting</Label>
+          <DelPassword id="delpw" value={delPw} onChange={setDelPw} autoComplete="current-password" />
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" className="h-12 sm:h-10" disabled={delBusy} onClick={() => setDelOpen(false)}>Bekor qilish</Button>
+            <Button variant="destructive" className="h-12 sm:h-10" disabled={delBusy || !delPw} onClick={async () => {
+              setDelBusy(true);
+              try { await deleteMyAccount(delPw); await logout(); toast.success("Hisobingiz o‘chirildi."); nav("/"); }
+              catch (e) { toast.error((e as Error).message); setDelBusy(false); }
+            }}>{delBusy && <Loader2 className="animate-spin" />} Ha, o‘chirish</Button>
+          </div>
+        </ResponsiveSheet>
       </main>
     </div>
   );

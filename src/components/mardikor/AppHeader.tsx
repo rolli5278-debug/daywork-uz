@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { fmtDateTime } from "@/lib/mardikor";
 import { rpc } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { isMobileUI } from "@/mobile/env";
 
 const Dot = ({ n }: { n: number }) => (n > 0 ? <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white" aria-label={`${n} ta yangi`}>{n > 99 ? "99+" : n}</span> : null);
 
@@ -65,7 +66,9 @@ function NotificationBell() {
   );
 }
 
-export function AppHeader() {
+export function AppHeader() { return isMobileUI() ? null : <WebHeader />; }
+
+function WebHeader() {
   const { user: p, chatUnread, ticketUnread, adminTickets } = useSession();
   return (
     <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
