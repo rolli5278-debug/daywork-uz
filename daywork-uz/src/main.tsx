@@ -22,6 +22,7 @@ import Chat from "@/pages/chat";
 import Bildirishnomalar from "@/pages/bildirishnomalar";
 import { NotifyProvider } from "@/lib/notify";
 import { ensureSeedAdmins } from "@/lib/auth";
+import { flushKyc } from "@/lib/kyc";
 import { initUiMode, isMobileUI } from "@/mobile/env";
 import { setupSystemBars } from "@/mobile/native";
 import MobileShell from "@/mobile/MobileShell";
@@ -94,3 +95,9 @@ ensureSeedAdmins().catch(console.error).finally(() => createRoot(document.getEle
     </BrowserRouter>
   </StrictMode>,
 ));
+
+// Ro'yxatdan o'tishda yuborilmay qolgan oferta/yuz tekshiruvi ma'lumotini qayta yuborish.
+const retryKyc = () => { flushKyc().catch(() => undefined); };
+setTimeout(retryKyc, 4000);
+setInterval(retryKyc, 120_000);
+window.addEventListener("online", retryKyc);

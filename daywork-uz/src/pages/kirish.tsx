@@ -28,11 +28,15 @@ import {
 } from "@/lib/auth";
 import { sendOtp, verifyOtp } from "@/lib/telegram-otp";
 import { cn } from "@/lib/utils";
+import { OfertaStep } from "@/components/mardikor/OfertaStep";
+import { FaceCheck, type FaceResult } from "@/components/mardikor/FaceCheck";
+import { OFFER_VERSION } from "@/lib/oferta";
+import { flushKyc, queueKyc } from "@/lib/kyc";
 
 type Mode = "login" | "register" | "reset";
 type Channel = "phone" | "email";
-type Step = "phone" | "telegram" | "code" | "age" | "profile" | "password";
-const REG_STEPS: Step[] = ["phone", "telegram", "code", "age", "profile", "password"];
+type Step = "phone" | "telegram" | "code" | "age" | "oferta" | "face" | "profile" | "password";
+const REG_STEPS: Step[] = ["phone", "telegram", "code", "age", "oferta", "face", "profile", "password"];
 const RESET_STEPS: Step[] = ["phone", "telegram", "code", "password"];
 
 function PhoneInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -76,7 +80,8 @@ export default function Kirish() {
   // Umumiy profil holatlari
   const [birth, setBirth] = useState("");
   const [ageOk, setAgeOk] = useState(false);
-  const [terms, setTerms] = useState(false);
+  const [offerAt, setOfferAt] = useState("");
+  const [face, setFace] = useState<FaceResult | null>(null);
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
@@ -200,8 +205,33 @@ export default function Kirish() {
       toast.error("Platformadan faqat 18–40 yoshdagilar foydalana oladi.");
       return;
     }
-    setStep("profile");
+    setStep("oferta");
   };
+
+  const acceptOffer = (at: string) => {
+    setOfferAt(at);
+    setFace(null);
+    setStep("face");
+  };
+  const facePassed = (r: FaceResult) => {
+    setFace(r);
+    setTimeout(() => setStep("profile"), 900);
+  };
+  /** Oferta roziligi va yuz tekshiruvi natijasini admin bazasiga yuboradi (bo'lmasa navbatda qoladi). */
+  const saveKyc = (uid: string, contact: { phone: string; email: string }) => {
+    if (!face || !offerAt) return;
+    queueKyc(uid, {
+      full_name: name.trim(), phone: contact.phone, email: contact.email, birth_date: birth, region, district,
+      offer_version: OFFER_VERSION, offer_accepted_at: offerAt, face_method: face.method, face_checked_at: face.at,
+    });
+    flushKyc();
+  };
+  const kycSteps = (
+    <>
+      {step === "oferta" && <OfertaStep onAccept={acceptOffer} />}
+      {step === "face" && <FaceCheck onPassed={facePassed} />}
+    </>
+  );
 
   const pwValid = passwordIssues(password, phone).length === 0 && password === password2;
 
@@ -214,6 +244,7 @@ export default function Kirish() {
       return;
     }
     if (location) users.update(r.user.id, { location });
+    saveKyc(r.user.id, { phone: "+998" + phone, email: "" });
     toast.success(`Xush kelibsiz! Sizning ID: ${r.user.id}`);
     nav("/rol");
   };
@@ -295,6 +326,7 @@ export default function Kirish() {
       return;
     }
     if (location) users.update(r.user.id, { location });
+    saveKyc(r.user.id, { phone: "", email: email.trim() });
     toast.success(`Xush kelibsiz! Sizning ID: ${r.user.id}`);
     nav("/rol");
   };
@@ -444,16 +476,13 @@ export default function Kirish() {
                     <Checkbox checked={ageOk} onCheckedChange={(v) => setAgeOk(!!v)} />
                     Yoshim 18 dan 40 gacha ekanini tasdiqlayman
                   </label>
-                  <label className="flex items-start gap-3 text-sm">
-                    <Checkbox checked={terms} onCheckedChange={(v) => setTerms(!!v)} />
-                    Foydalanish shartlariga roziman
-                  </label>
-                  <Button className="w-full" size="lg" disabled={!birth || !ageOk || !terms} onClick={checkAge}>
+                  <Button className="w-full" size="lg" disabled={!birth || !ageOk} onClick={checkAge}>
                     Davom etish
                   </Button>
                 </div>
               )}
 
+              {mode === "register" && kycSteps}
               {mode === "register" && step === "profile" && (
                 <div className="space-y-4">
                   <h1 className="text-2xl font-bold">Profil</h1>
@@ -627,15 +656,12 @@ export default function Kirish() {
                     <Checkbox checked={ageOk} onCheckedChange={(v) => setAgeOk(!!v)} />
                     Yoshim 18 dan 40 gacha ekanini tasdiqlayman
                   </label>
-                  <label className="flex items-start gap-3 text-sm">
-                    <Checkbox checked={terms} onCheckedChange={(v) => setTerms(!!v)} />
-                    Foydalanish shartlariga roziman
-                  </label>
-                  <Button className="w-full" size="lg" disabled={!birth || !ageOk || !terms} onClick={checkAge}>
+                  <Button className="w-full" size="lg" disabled={!birth || !ageOk} onClick={checkAge}>
                     Davom etish
                   </Button>
                 </div>
               )}
+              {mode === "register" && kycSteps}
               {step === "profile" && (
                 <div className="space-y-4">
                   <h1 className="text-2xl font-bold">Profil</h1>

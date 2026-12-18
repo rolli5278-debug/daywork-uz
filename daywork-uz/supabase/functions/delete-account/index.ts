@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
       await tx`delete from mk_live where user_id = ${uid}`;
       await tx`delete from mk_notifications where user_id = ${uid}`;
       await tx`delete from mk_chat_reads where user_id = ${uid}`;
+      await tx`delete from mk_kyc where account_id = ${uid}`;
       await tx`update mk_messages set body = 'Xabar o‘chirildi' where sender_id = ${uid}`;
       // jobs/acceptances reference the account row (foreign keys), so it is anonymised rather than dropped:
       // no name, no phone, and a random secret hash so nobody can ever authenticate as it again.

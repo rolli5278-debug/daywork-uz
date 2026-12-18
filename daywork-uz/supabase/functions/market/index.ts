@@ -323,6 +323,27 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
     return { ok: true };
   },
 
+  /** Ro'yxatdan o'tishdagi oferta roziligi + qurilmada o'tgan yuz tekshiruvi natijasi. Yuz rasmi qabul qilinmaydi. */
+  async kyc_submit(b) {
+    const me = await auth(b);
+    const k = (b.kyc ?? {}) as Record<string, unknown>;
+    const fullName = str(k.full_name, 80), offerVersion = str(k.offer_version, 20);
+    const accepted = new Date(str(k.offer_accepted_at, 40)), checked = new Date(str(k.face_checked_at, 40));
+    const birth = str(k.birth_date, 10);
+    if (fullName.length < 3 || !offerVersion || isNaN(accepted.getTime())) throw new Fail("bad_kyc");
+    if (k.face_passed !== true || isNaN(checked.getTime())) throw new Fail("bad_kyc");
+    const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null;
+    await sql`insert into mk_kyc (account_id, full_name, phone, email, birth_date, region, district, offer_version, offer_accepted_at,
+        face_passed, face_method, face_checked_at, platform, user_agent)
+      values (${me.uid}, ${fullName}, ${str(k.phone, 30)}, ${str(k.email, 120)}, ${birthDate}, ${str(k.region, 80)}, ${str(k.district, 80)},
+        ${offerVersion}, ${accepted.toISOString()}, true, ${str(k.face_method, 80)}, ${checked.toISOString()}, ${str(k.platform, 20)}, ${str(k.user_agent, 300)})
+      on conflict (account_id) do update set full_name = excluded.full_name, phone = excluded.phone, email = excluded.email,
+        birth_date = excluded.birth_date, region = excluded.region, district = excluded.district, offer_version = excluded.offer_version,
+        offer_accepted_at = excluded.offer_accepted_at, face_passed = true, face_method = excluded.face_method,
+        face_checked_at = excluded.face_checked_at, platform = excluded.platform, user_agent = excluded.user_agent, updated_at = now()`;
+    return { saved: true };
+  },
+
   async close_job(b) {
     const me = await auth(b);
     const rows = await sql`update mk_jobs set status = 'closed' where id = ${str(b.job_id, 40)}::uuid and employer_id = ${me.uid} returning id`;
