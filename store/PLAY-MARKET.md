@@ -5,13 +5,13 @@
 ## 1. Fayllar
 | Fayl | Nima uchun |
 |---|---|
-| `Daywork-uz-v1.2.0.aab` | **Play Market'ga yuklanadi** (Android App Bundle) |
-| `Daywork-uz-v1.2.0.apk` | Telegram/sayt orqali to‘g‘ridan-to‘g‘ri tarqatish, telefonda sinash |
+| `Daywork-v1.4.0.aab` | **Play Market'ga yuklanadi** (Android App Bundle) |
+| `Daywork-v1.4.0.apk` | Telegram/sayt orqali to‘g‘ridan-to‘g‘ri tarqatish, telefonda sinash |
 | `store/icon-512.png` | Play ikonka (512×512) |
 | `store/feature-graphic-1024x500.png` | Banner (1024×500) |
 | `store/screenshots/*.png` | Telefon skrinshotlari (1080×1920) |
 
-Ilova: `uz.daywork.app`, versiya 1.2.0 (versionCode 3), minSdk 24, **targetSdk 36**. Keyingi yangilanishda `versionCode` ni oshirish shart (`VERSION_CODE=4 python3 daywork-android/scripts/customize-android.py`).
+Ilova: `uz.daywork.app`, versiya 1.4.0 (versionCode 5), minSdk 24, **targetSdk 36**. Keyingi yangilanishda `versionCode` ni oshirish shart (`VERSION_CODE=6 python3 daywork-android/scripts/customize-android.py`).
 
 ## 2. Imzo kaliti (juda muhim)
 AAB `daywork-release.keystore` bilan imzolangan. Bu kalit **yo‘qolsa, yangilanish chiqarib bo‘lmaydi** (Play App Signing yoqilgan bo‘lsa Google orqali tiklash mumkin). Kalit faylini va parolini xavfsiz joyga (parol menejer + 2 ta nusxa) saqlang. Hech qachon GitHub'ga yuklamang.
@@ -29,6 +29,7 @@ AAB `daywork-release.keystore` bilan imzolangan. Bu kalit **yo‘qolsa, yangilan
    - **Target audience**: 18+ (ilova 18–40 yoshlar uchun)
    - **Content rating** so‘rovnomasi: zo‘ravonlik, qimor va hokazo yo‘q; foydalanuvchilar o‘rtasida aloqa bor (telefon raqam ko‘rsatiladi).
    - **Location permissions** deklaratsiyasi: faqat ilova ochiq paytida; ish joyini belgilash, xaritada ko‘rsatish va "Jonli joylashuv" asosiy funksiya.
+   - **Kamera**: e’lon joylash va ishni qabul qilishdan oldin yuzni tasdiqlash uchun (old kamera). Tekshiruv telefonda bajariladi, rasm serverga yuborilmaydi — Data safety bo‘limida kamera rasmi "to‘planmaydi" deb belgilanadi.
    - **Ads**: reklama yo‘q.
    - **Financial features**: hozirgi balans demo (haqiqiy pul yechilmaydi). Haqiqiy to‘lov (Click/Payme) ulanganda bu bo‘limni qayta ko‘rib chiqing.
 7. *Production → Create release* → yuborish. Ko‘rib chiqish odatda bir necha kun oladi.

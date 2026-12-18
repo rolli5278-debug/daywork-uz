@@ -1,4 +1,5 @@
 import { useHead } from "@/lib/head";
+import { askFace } from "@/components/mardikor/FaceGate";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -28,10 +29,12 @@ export default function NewJob() {
 
   const submit = async () => {
     if (!where) return;
+    const face = await askFace("E’lon joylashdan oldin yuzingizni tasdiqlang.");
+    if (!face) { toast.error("E’lon joylash uchun yuzni tasdiqlash kerak."); return; }
     setBusy(true);
     try {
       await market.postJob({ type: f.type, title: f.title.trim(), description: f.description.trim(), pay: Number(f.pay), date: f.date,
-        region: p.region, district: p.district, slots: Number(f.slots), location: where });
+        region: p.region, district: p.district, slots: Number(f.slots), location: where }, face);
       toast.success("Zayavka e’lon qilindi. Endi uni hamma ishchilar ko‘radi.");
       nav("/mening");
     } catch (e) {

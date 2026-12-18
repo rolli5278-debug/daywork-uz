@@ -29,14 +29,13 @@ import {
 import { sendOtp, verifyOtp } from "@/lib/telegram-otp";
 import { cn } from "@/lib/utils";
 import { OfertaStep } from "@/components/mardikor/OfertaStep";
-import { FaceCheck, type FaceResult } from "@/components/mardikor/FaceCheck";
 import { OFFER_VERSION } from "@/lib/oferta";
 import { flushKyc, queueKyc } from "@/lib/kyc";
 
 type Mode = "login" | "register" | "reset";
 type Channel = "phone" | "email";
-type Step = "phone" | "telegram" | "code" | "age" | "oferta" | "face" | "profile" | "password";
-const REG_STEPS: Step[] = ["phone", "telegram", "code", "age", "oferta", "face", "profile", "password"];
+type Step = "phone" | "telegram" | "code" | "age" | "oferta" | "profile" | "password";
+const REG_STEPS: Step[] = ["phone", "telegram", "code", "age", "oferta", "profile", "password"];
 const RESET_STEPS: Step[] = ["phone", "telegram", "code", "password"];
 
 function PhoneInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -81,7 +80,6 @@ export default function Kirish() {
   const [birth, setBirth] = useState("");
   const [ageOk, setAgeOk] = useState(false);
   const [offerAt, setOfferAt] = useState("");
-  const [face, setFace] = useState<FaceResult | null>(null);
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
@@ -210,26 +208,20 @@ export default function Kirish() {
 
   const acceptOffer = (at: string) => {
     setOfferAt(at);
-    setFace(null);
-    setStep("face");
+    setStep("profile");
   };
-  const facePassed = (r: FaceResult) => {
-    setFace(r);
-    setTimeout(() => setStep("profile"), 900);
-  };
-  /** Oferta roziligi va yuz tekshiruvi natijasini admin bazasiga yuboradi (bo'lmasa navbatda qoladi). */
+  /** Oferta roziligi va shaxsga doir ma'lumotlarni admin bazasiga yuboradi (bo'lmasa navbatda qoladi). */
   const saveKyc = (uid: string, contact: { phone: string; email: string }) => {
-    if (!face || !offerAt) return;
+    if (!offerAt) return;
     queueKyc(uid, {
       full_name: name.trim(), phone: contact.phone, email: contact.email, birth_date: birth, region, district,
-      offer_version: OFFER_VERSION, offer_accepted_at: offerAt, face_method: face.method, face_checked_at: face.at,
+      offer_version: OFFER_VERSION, offer_accepted_at: offerAt,
     });
     flushKyc();
   };
   const kycSteps = (
     <>
       {step === "oferta" && <OfertaStep onAccept={acceptOffer} />}
-      {step === "face" && <FaceCheck onPassed={facePassed} />}
     </>
   );
 

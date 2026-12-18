@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { askFace } from "@/components/mardikor/FaceGate";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, ChevronDown, Loader2, RefreshCw, Search, SearchX, X } from "lucide-react";
@@ -63,10 +64,14 @@ export default function MobileFeed() {
       toast.error(`Balansda kamida ${formatSum(fee)} bo‘lishi kerak (xizmat haqi). Yetmayapti: ${formatSum(short)}.`, { action: { label: "To‘ldirish", onClick: () => nav("/balans") } });
       return;
     }
+    const job = sel;
+    setSelOpen(false);
+    const face = await askFace(`«${job.title}» ishini qabul qilishdan oldin yuzingizni tasdiqlang.`);
+    if (!face) { toast.error("Ishni qabul qilish uchun yuzni tasdiqlash kerak."); return; }
     setBusy(true);
     try {
-      const r = await market.accept(sel.id, p.location);
-      syncFees([{ ...r.acceptance, job: { title: sel.title } }]);
+      const r = await market.accept(job.id, p.location, face);
+      syncFees([{ ...r.acceptance, job: { title: job.title } }]);
       haptic();
       toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(r.acceptance.fee)} yechildi. Chat ochildi.`);
       setSelOpen(false);

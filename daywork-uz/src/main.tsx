@@ -23,6 +23,7 @@ import Bildirishnomalar from "@/pages/bildirishnomalar";
 import { NotifyProvider } from "@/lib/notify";
 import { ensureSeedAdmins } from "@/lib/auth";
 import { flushKyc } from "@/lib/kyc";
+import { FaceGateHost } from "@/components/mardikor/FaceGate";
 import { initUiMode, isMobileUI } from "@/mobile/env";
 import { setupSystemBars } from "@/mobile/native";
 import MobileShell from "@/mobile/MobileShell";
@@ -73,6 +74,7 @@ ensureSeedAdmins().catch(console.error).finally(() => createRoot(document.getEle
   <StrictMode>
     <BrowserRouter>
       <NotifyProvider>
+      <FaceGateHost />
       {MOBILE ? (
         <Routes>
           <Route element={<MobileShell />}>

@@ -166,7 +166,7 @@ export function FaceCheck({ onPassed }: { onPassed: (r: FaceResult) => void }) {
       {phase === "intro" && (
         <>
           <p className="text-sm text-muted-foreground">
-            Soxta va birovning nomidan ochilgan hisoblarning oldini olish uchun yuzingiz tekshiriladi. Old kamera ochiladi, siz boshingizni ikki tomonga
+            Firibgarlik va birovning nomidan ishlashning oldini olish uchun yuzingiz tekshiriladi. Old kamera ochiladi, siz boshingizni ikki tomonga
             burasiz — 10–20 soniya.
           </p>
           <div className="flex items-start gap-2 rounded-xl bg-muted p-3 text-xs">

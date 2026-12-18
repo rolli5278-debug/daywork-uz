@@ -1,4 +1,5 @@
 import { useHead } from "@/lib/head";
+import { askFace } from "@/components/mardikor/FaceGate";
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -50,10 +51,14 @@ export default function Feed() {
       });
       return;
     }
+    const job = open;
+    setOpen(null);
+    const face = await askFace(`«${job.title}» ishini qabul qilishdan oldin yuzingizni tasdiqlang.`);
+    if (!face) { toast.error("Ishni qabul qilish uchun yuzni tasdiqlash kerak."); return; }
     setBusy(true);
     try {
-      const r = await market.accept(open.id, p.location);
-      syncFees([{ ...r.acceptance, job: { title: open.title } }]);
+      const r = await market.accept(job.id, p.location, face);
+      syncFees([{ ...r.acceptance, job: { title: job.title } }]);
       toast.success(`O‘rin sizga biriktirildi. Balansdan ${formatSum(r.acceptance.fee)} yechildi. Ish beruvchi bilan chat ochildi.`);
       setOpen(null);
       nav(`/chat/${r.acceptance.id}`);

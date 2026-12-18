@@ -42,8 +42,8 @@ export const OFFER_SECTIONS: OfferSection[] = [
     title: "4. Ro‘yxatdan o‘tish va yuzni tasdiqlash",
     items: [
       "Foydalanuvchi o‘zi haqidagi haqiqiy ma’lumotlarni kiritadi: ism-familiya, telefon raqami yoki email, tug‘ilgan sana, viloyat va tuman. Bir shaxs bitta hisob ochadi va uni boshqalarga bermaydi.",
-      "Ofertani qabul qilgandan so‘ng yuzni tasdiqlash bosqichi o‘tkaziladi: telefon kamerasi orqali ilova kadrda tirik inson borligini tekshiradi (bosh harakati topshirig‘i).",
-      "Yuz tekshiruvi to‘liq telefonning o‘zida bajariladi. Yuz tasviri va yuz o‘lchamlari serverga yuborilmaydi va saqlanmaydi; serverga faqat tekshiruv o‘tgani, vaqti va usuli yoziladi.",
+      "Ish beruvchi har bir e’lonni joylashdan oldin, ishchi esa har bir ishni qabul qilishdan oldin yuzni tasdiqlashdan o‘tadi: telefon kamerasi orqali ilova kadrda tirik inson borligini tekshiradi (bosh harakati topshirig‘i).",
+      "Yuz tekshiruvi to‘liq telefonning o‘zida bajariladi. Yuz tasviri va yuz o‘lchamlari serverga yuborilmaydi va saqlanmaydi; serverga faqat oxirgi tekshiruv o‘tgani, vaqti va usuli yoziladi.",
       "Yuz tekshiruvi davlat identifikatsiya tizimi orqali shaxsni tasdiqlash emas. Platforma kelgusida qonunchilikka muvofiq qo‘shimcha tasdiqlashni joriy qilishi mumkin.",
     ],
   },

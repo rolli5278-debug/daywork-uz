@@ -1,4 +1,4 @@
-// Oferta roziligi + yuz tekshiruvi natijasini admin bazasiga (server: mk_kyc) yuborish.
+// Oferta roziligi va shaxsga doir ma'lumotlarni admin bazasiga (server: mk_kyc) yuborish.
 // Internet bo'lmasa yoki server javob bermasa, telefonda navbatda turadi va keyinroq qayta yuboriladi.
 import { call } from "./market";
 import { session } from "./mardikor";
@@ -13,17 +13,14 @@ export type KycPayload = {
   district: string;
   offer_version: string;
   offer_accepted_at: string;
-  face_passed: true;
-  face_method: string;
-  face_checked_at: string;
   platform: string;
   user_agent: string;
 };
 
 const key = (uid: string) => "mk_kyc_pending_" + uid;
 
-export function queueKyc(uid: string, p: Omit<KycPayload, "platform" | "user_agent" | "face_passed">) {
-  const full: KycPayload = { ...p, face_passed: true, platform: isNative() ? "android" : "web", user_agent: navigator.userAgent.slice(0, 300) };
+export function queueKyc(uid: string, p: Omit<KycPayload, "platform" | "user_agent">) {
+  const full: KycPayload = { ...p, platform: isNative() ? "android" : "web", user_agent: navigator.userAgent.slice(0, 300) };
   try {
     localStorage.setItem(key(uid), JSON.stringify(full));
   } catch {

@@ -1,4 +1,4 @@
--- Ro'yxatdan o'tishdagi oferta roziligi va yuz tekshiruvi natijasi (admin bazasi).
+-- Ro'yxatdan o'tishdagi oferta roziligi + e'lon/qabul oldidagi oxirgi yuz tekshiruvi natijasi (admin bazasi).
 -- Yuz rasmi saqlanmaydi: biometrik ma'lumot O'zbekiston hududidagi serverda saqlanishi shart.
 create table if not exists mk_kyc (
   account_id text primary key references mk_accounts(id) on delete cascade,

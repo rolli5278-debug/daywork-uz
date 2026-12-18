@@ -90,12 +90,17 @@ export function wipeLocalAccount(id: string) {
   } catch { /* storage unavailable */ }
 }
 
+/** Qurilmada o'tgan yuz tekshiruvi (rasmsiz): admin bazasida oxirgi tekshiruv vaqti sifatida yoziladi. */
+export type FaceProof = { at: string; method: string };
+const faceFields = (f?: FaceProof) => (f ? { face_at: f.at, face_method: f.method } : {});
+
 export const market = {
   deleteAccount: deleteAccountOnServer,
   feed: (region?: string) => call<{ jobs: MJob[] }>("feed", { region: region ?? null }, false).then((r) => r.jobs),
-  postJob: (j: { type: string; title: string; description: string; pay: number; date: string; region: string; district: string; slots: number; location: GeoPoint }) =>
-    call<{ job: MJob }>("post_job", { job: { ...j, lat: j.location.lat, lng: j.location.lng } }).then((r) => r.job),
-  accept: (jobId: string, at?: GeoPoint) => call<{ acceptance: MAcceptance; job: MJob }>("accept", { job_id: jobId, lat: at?.lat, lng: at?.lng }),
+  postJob: (j: { type: string; title: string; description: string; pay: number; date: string; region: string; district: string; slots: number; location: GeoPoint }, face?: FaceProof) =>
+    call<{ job: MJob }>("post_job", { job: { ...j, lat: j.location.lat, lng: j.location.lng }, ...faceFields(face) }).then((r) => r.job),
+  accept: (jobId: string, at?: GeoPoint, face?: FaceProof) =>
+    call<{ acceptance: MAcceptance; job: MJob }>("accept", { job_id: jobId, lat: at?.lat, lng: at?.lng, ...faceFields(face) }),
   mine: () => call<Mine & { ok: true }>("mine"),
   cancel: (id: string) => call<{ acceptance: MAcceptance }>("cancel", { acceptance_id: id }).then((r) => r.acceptance),
   confirm: (id: string) => call<{ acceptance: MAcceptance }>("confirm", { acceptance_id: id }).then((r) => r.acceptance),

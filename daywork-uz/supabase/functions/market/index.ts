@@ -47,6 +47,14 @@ async function auth(body: Record<string, unknown>) {
   return { uid, name, phone };
 }
 
+/** E'lon joylash / qabul qilishdan oldin qurilmada o'tgan yuz tekshiruvi (rasmsiz) — admin bazasiga oxirgi vaqt sifatida. */
+async function recordFace(uid: string, b: Record<string, unknown>, action: string) {
+  const at = new Date(str(b.face_at, 40));
+  if (isNaN(at.getTime())) return;
+  await sql`update mk_kyc set face_passed = true, face_checked_at = ${at.toISOString()},
+    face_method = ${(str(b.face_method, 60) + " · " + action).slice(0, 80)}, updated_at = now() where account_id = ${uid}`;
+}
+
 const feeNow = async () => {
   const [r] = await sql`select value from dw_settings where key = 'accept_fee'`;
   const n = Math.round(Number(r?.value));
@@ -135,6 +143,7 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
 
   async post_job(b) {
     const me = await auth(b);
+    await recordFace(me.uid, b, "e'lon");
     const j = (b.job ?? {}) as Record<string, unknown>;
     const pay = Math.round(Number(j.pay)), slots = Math.round(Number(j.slots));
     const date = str(j.date, 10), where = coord(j.lat, j.lng);
@@ -154,6 +163,7 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
 
   async accept(b) {
     const me = await auth(b);
+    await recordFace(me.uid, b, "qabul");
     const jobId = str(b.job_id, 40), loc = coord(b.lat, b.lng);
     return await sql.begin(async (tx) => {
       const [job] = await tx`select * from mk_jobs where id = ${jobId}::uuid for update`;
@@ -323,24 +333,21 @@ const actions: Record<string, (b: Record<string, unknown>) => Promise<unknown>> 
     return { ok: true };
   },
 
-  /** Ro'yxatdan o'tishdagi oferta roziligi + qurilmada o'tgan yuz tekshiruvi natijasi. Yuz rasmi qabul qilinmaydi. */
+  /** Ro'yxatdan o'tishdagi oferta roziligi va shaxsga doir ma'lumotlar (admin bazasi). */
   async kyc_submit(b) {
     const me = await auth(b);
     const k = (b.kyc ?? {}) as Record<string, unknown>;
     const fullName = str(k.full_name, 80), offerVersion = str(k.offer_version, 20);
-    const accepted = new Date(str(k.offer_accepted_at, 40)), checked = new Date(str(k.face_checked_at, 40));
+    const accepted = new Date(str(k.offer_accepted_at, 40));
     const birth = str(k.birth_date, 10);
     if (fullName.length < 3 || !offerVersion || isNaN(accepted.getTime())) throw new Fail("bad_kyc");
-    if (k.face_passed !== true || isNaN(checked.getTime())) throw new Fail("bad_kyc");
     const birthDate = /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null;
-    await sql`insert into mk_kyc (account_id, full_name, phone, email, birth_date, region, district, offer_version, offer_accepted_at,
-        face_passed, face_method, face_checked_at, platform, user_agent)
+    await sql`insert into mk_kyc (account_id, full_name, phone, email, birth_date, region, district, offer_version, offer_accepted_at, platform, user_agent)
       values (${me.uid}, ${fullName}, ${str(k.phone, 30)}, ${str(k.email, 120)}, ${birthDate}, ${str(k.region, 80)}, ${str(k.district, 80)},
-        ${offerVersion}, ${accepted.toISOString()}, true, ${str(k.face_method, 80)}, ${checked.toISOString()}, ${str(k.platform, 20)}, ${str(k.user_agent, 300)})
+        ${offerVersion}, ${accepted.toISOString()}, ${str(k.platform, 20)}, ${str(k.user_agent, 300)})
       on conflict (account_id) do update set full_name = excluded.full_name, phone = excluded.phone, email = excluded.email,
         birth_date = excluded.birth_date, region = excluded.region, district = excluded.district, offer_version = excluded.offer_version,
-        offer_accepted_at = excluded.offer_accepted_at, face_passed = true, face_method = excluded.face_method,
-        face_checked_at = excluded.face_checked_at, platform = excluded.platform, user_agent = excluded.user_agent, updated_at = now()`;
+        offer_accepted_at = excluded.offer_accepted_at, platform = excluded.platform, user_agent = excluded.user_agent, updated_at = now()`;
     return { saved: true };
   },
 
